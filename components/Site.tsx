@@ -4,7 +4,7 @@ import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import Lenis from "lenis";
 import { CATEGORIES, MENU, peso, type MenuItem } from "@/lib/menu";
-import FoodArt, { IngredientSticker } from "./FoodArt";
+import FoodArt from "./FoodArt";
 import { CartProvider, useCart } from "./cart";
 import { CartDrawer, ItemModal } from "./Overlays";
 
@@ -31,7 +31,7 @@ function Page() {
 
   // smooth scroll + every scroll animation
   useEffect(() => {
-    const lenis = new Lenis({ lerp: 0.1 });
+    const lenis = new Lenis({ lerp: 0.16, wheelMultiplier: 1.1 });
     lenisRef.current = lenis;
     lenis.on("scroll", ScrollTrigger.update);
     const tick = (t: number) => lenis.raf(t * 1000);
@@ -147,12 +147,12 @@ function Page() {
           <span className="line">{split("to us")}</span>
         </h1>
         <div className="plate"><FoodArt item={HERO_ITEM} /></div>
-        <div className="floaty" style={{ left: "14%", bottom: "22%" }}><IngredientSticker ing="tomato" /></div>
-        <div className="floaty" style={{ left: "24%", bottom: "8%" }}><IngredientSticker ing="egg" /></div>
-        <div className="floaty" style={{ right: "15%", bottom: "20%" }}><IngredientSticker ing="cucumber" /></div>
-        <div className="floaty" style={{ right: "25%", bottom: "6%" }}><IngredientSticker ing="chicken" /></div>
-        <div className="floaty" style={{ left: "7%", bottom: "40%" }}><IngredientSticker ing="corn" size={14} /></div>
-        <div className="floaty" style={{ right: "6%", bottom: "42%" }}><IngredientSticker ing="mango" size={16} /></div>
+        <div className="floaty photo" style={{ left: "13%", bottom: "22%" }}><img src="/assets/ingredients/tomato.webp" alt="" /></div>
+        <div className="floaty photo" style={{ left: "24%", bottom: "8%" }}><img src="/assets/ingredients/egg.webp" alt="" /></div>
+        <div className="floaty photo" style={{ right: "14%", bottom: "20%" }}><img src="/assets/ingredients/cucumber.webp" alt="" /></div>
+        <div className="floaty photo" style={{ right: "24%", bottom: "6%" }}><img src="/assets/ingredients/chicken.webp" alt="" /></div>
+        <div className="floaty photo" style={{ left: "6%", bottom: "42%" }}><img src="/assets/ingredients/corn.webp" alt="" /></div>
+        <div className="floaty photo wide" style={{ right: "4%", bottom: "44%" }}><img src="/assets/ingredients/mango.webp" alt="" /></div>
         <div className="note hand" style={{ left: "6%", bottom: "6%" }}>
           scroll for the menu
           <svg width="40" height="50" viewBox="0 0 40 50"><path d="M20 2c-6 14 8 22 0 44M10 36l10 10 10-10" stroke="currentColor" strokeWidth="2.5" fill="none" strokeLinecap="round" /></svg>
@@ -318,7 +318,7 @@ function Ribbon() {
         <defs><path id="wave" d={d} /></defs>
         <path d={d} stroke="#013900" strokeWidth="150" fill="none" />
         <path d={d} stroke="#b6fe00" strokeWidth="136" fill="none" />
-        <text dy="30"><textPath href="#wave" startOffset="0">{words.repeat(6)}</textPath></text>
+        <text dy="30"><textPath href="#wave" startOffset="0">{words.repeat(3)}</textPath></text>
       </svg>
       <img className="badge" src="/assets/logo-circle.png" alt="" />
     </div>
@@ -353,6 +353,7 @@ function Footer() {
       <div className="fine">
         <span>© {new Date().getFullYear()} Jada&apos;s Greens. Est. 2024.</span>
         <span>Prices are subject to change without prior notice due to ingredient costs. Nutrition values are estimates. ♡</span>
+        <span className="credit">Egg photo: <a href="https://commons.wikimedia.org/wiki/File:2023071501_Halbiertes_Huehnerei_zwei_Haelften_2023.jpg" target="_blank" rel="noreferrer">VSchagow</a>, <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noreferrer">CC BY-SA 4.0</a> (cropped, background removed)</span>
       </div>
     </footer>
   );
