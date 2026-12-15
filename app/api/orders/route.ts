@@ -6,7 +6,7 @@ import { CATEGORIES, MENU } from "@/lib/menu";
 export const runtime = "nodejs";
 
 const DEFAULT_ORDER_EMAILS = "jc.floirendo01@gmail.com,margaritabinasreyes@gmail.com";
-const DEFAULT_FROM_EMAIL = "Jada's Greens <onboarding@resend.dev>";
+const DEFAULT_FROM_EMAIL = "Jada's Bites <onboarding@resend.dev>";
 
 function getOrderEmailRecipients() {
   return (process.env.RESEND_ORDER_TO_EMAILS ?? DEFAULT_ORDER_EMAILS)
@@ -77,7 +77,7 @@ async function sendEmailAlert(order: {
   const subject = `New Order - ${order.customer_name}`;
   const notes = order.notes?.trim();
   const text = [
-    "New Order on Jada's Greens",
+    "New Order on Jada's Bites",
     "",
     `Customer: ${order.customer_name}`,
     `Phone: ${order.customer_phone}`,
@@ -103,7 +103,7 @@ async function sendEmailAlert(order: {
               <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width: 620px; background: #ffffff; border-radius: 18px; overflow: hidden; border: 1px solid #dfe8d4;">
                 <tr>
                   <td style="background: #2f5d34; padding: 28px 30px;">
-                    <div style="color: #d9f0cb; font-size: 13px; font-weight: 700; letter-spacing: 1.6px; text-transform: uppercase;">Jada's Greens</div>
+                    <div style="color: #d9f0cb; font-size: 13px; font-weight: 700; letter-spacing: 1.6px; text-transform: uppercase;">Jada's Bites</div>
                     <h1 style="margin: 8px 0 0; color: #ffffff; font-size: 28px; line-height: 1.2; font-weight: 800;">New order received</h1>
                     <p style="margin: 10px 0 0; color: #edf8e6; font-size: 15px; line-height: 1.6;">A customer just placed an order. Details are ready for confirmation.</p>
                   </td>
@@ -180,7 +180,7 @@ async function sendEmailAlert(order: {
 
                 <tr>
                   <td style="padding: 18px 30px; background: #edf4e7; color: #6b7b63; font-size: 12px; line-height: 1.6; text-align: center;">
-                    This notification was sent automatically from Jada's Greens order form.
+                    This notification was sent automatically from Jada's Bites order form.
                   </td>
                 </tr>
               </table>

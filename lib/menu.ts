@@ -1,5 +1,5 @@
 // ─────────────────────────────────────────────────────────────
-// Jada's Greens — menu
+// Jada's Bites — menu
 // Edit names, prices, macros and add-ons here. Everything on the
 // site (cards, cart, order email) reads from this file.
 // To use a real photo, put it in /public/menu/<id>.jpg and set `photo`.

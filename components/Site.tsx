@@ -139,7 +139,7 @@ function Page() {
       <section className="hero">
         <div className="lead display">
           <span>We&apos;re</span>
-          <img src="/assets/logo-circle.png" alt="Jada's Greens" />
+          <img src="/assets/logo-circle.png" alt="Jada's Bites" />
           <span>here to</span>
         </div>
         <h1 className="display" style={{ position: "relative", zIndex: 1 }}>
@@ -175,7 +175,7 @@ function Page() {
               <li className="done"><i className="box" /><span>skip the drive-thru</span></li>
               <li className="done"><i className="box" /><span>drink 2L of water</span></li>
               <li><i className="box" /><span>hit my protein goal</span></li>
-              <li><i className="box" /><span>order Jada&apos;s Greens</span></li>
+              <li><i className="box" /><span>order Jada&apos;s Bites</span></li>
             </ul>
           </div>
           <div className="kraft">
@@ -184,7 +184,7 @@ function Page() {
               {"Desk lunches, gym days, rainy-day cravings, cheat-day regrets. We'll always toss it fresh for you."
                 .split(" ").map((w, i) => <span className="word" key={i}>{w} </span>)}
             </p>
-            <div className="sig hand">— Jada &amp; the Greens crew</div>
+            <div className="sig hand">— Jada &amp; the Bites crew</div>
           </div>
         </div>
       </section>
@@ -332,7 +332,7 @@ function Footer() {
       <div className="foot-grid">
         <div>
           <h2 className="display">Stay green,<br />stay fed.</h2>
-          <img className="badge" src="/assets/logo-badge.png" alt="Jada's Greens" />
+          <img className="badge" src="/assets/logo-badge.png" alt="Jada's Bites" />
         </div>
         <div>
           <h5>Order</h5>
@@ -351,7 +351,7 @@ function Footer() {
         </div>
       </div>
       <div className="fine">
-        <span>© {new Date().getFullYear()} Jada&apos;s Greens. Est. 2024.</span>
+        <span>© {new Date().getFullYear()} Jada&apos;s Bites. Est. 2024.</span>
         <span>Prices are subject to change without prior notice due to ingredient costs. Nutrition values are estimates. ♡</span>
         <span className="credit">Egg photo: <a href="https://commons.wikimedia.org/wiki/File:2023071501_Halbiertes_Huehnerei_zwei_Haelften_2023.jpg" target="_blank" rel="noreferrer">VSchagow</a>, <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noreferrer">CC BY-SA 4.0</a> (cropped, background removed)</span>
       </div>

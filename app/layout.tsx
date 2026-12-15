@@ -7,7 +7,7 @@ const body = Inter_Tight({ subsets: ["latin"], weight: ["400", "500", "600", "70
 const hand = Nothing_You_Could_Do({ subsets: ["latin"], weight: "400", variable: "--f-hand" });
 
 export const metadata: Metadata = {
-  title: "Jada's Greens — Salad Bowls, Wraps, Sandos & Healthy Snacks",
+  title: "Jada's Bites — Salad Bowls, Wraps, Sandos & Healthy Snacks",
   description: "Fresh salad bowls, pasta bowls, salad wraps, sandwiches and overnight oats. Order online for delivery — cash or GCash.",
   icons: { icon: "/assets/logo-circle.png", apple: "/assets/logo-circle.png" },
 };
