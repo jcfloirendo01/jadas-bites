@@ -54,7 +54,7 @@ body, .story, .cat, .how, .big, .foot, .hero .hill, .preloader {
   position: fixed; inset: 0; z-index: 200; background-color: var(--lime);
   display: grid; place-items: center; text-align: center;
 }
-.preloader img { width: 140px; animation: bob 1s var(--wave) infinite alternate; }
+.preloader img { width: 140px; border-radius: 22%; animation: bob 1s var(--wave) infinite alternate; }
 .preloader .display { font-size: 28px; margin-top: 18px; }
 .preloader .count { font-size: 15vw; position: absolute; bottom: -2vw; right: 3vw; opacity: .12; }
 @keyframes bob { from { transform: translateY(0) rotate(-8deg); } to { transform: translateY(-18px) rotate(8deg); } }
@@ -106,7 +106,37 @@ body, .story, .cat, .how, .big, .foot, .hero .hill, .preloader {
   display: flex; align-items: center; justify-content: center; gap: 1.4vw;
   font-size: clamp(22px, 3vw, 44px);
 }
-.hero .lead img { width: min(clamp(80px, 9vw, 140px), 15vh); transform: rotate(-6deg); filter: drop-shadow(0 6px 0 #01390022); }
+.hero .lead .swap { display: inline-grid; white-space: nowrap; }
+.hero .lead .swap.l { justify-items: end; }
+.hero .lead .swap.r { justify-items: start; }
+.hero .lead .swap b { grid-area: 1 / 1; font-weight: inherit; visibility: hidden; }
+/* sticker slap: the new words land big and tilted, squash flat, then settle; the old ones peel off up and away (no fading) */
+.hero .lead .swap b.on { visibility: visible; transform-origin: 50% 70%; animation: slap .65s cubic-bezier(.2, .9, .3, 1.15) .3s both; /* starts only once the old word has gone */ }
+.hero .lead .swap b.off { visibility: visible; transform-origin: 100% 100%; animation: peel .3s cubic-bezier(.5, 0, .8, .4) both; }
+.hero .lead .swap.r b.on { animation-delay: .4s; } /* the second word lands a beat later */
+.hero .lead .swap.r b.off { animation-delay: .08s; transform-origin: 0 100%; }
+@keyframes slap {
+  0% { transform: scale(1.9) rotate(-14deg); opacity: 0; }
+  1% { opacity: 1; }
+  50% { transform: scale(.96, .8) rotate(3deg); }
+  72% { transform: scale(1.04, 1.07) rotate(-1.5deg); }
+  100% { transform: none; opacity: 1; }
+}
+@keyframes peel {
+  0% { transform: none; }
+  35% { transform: rotate(-7deg) skewX(-8deg) scale(1.03); }
+  99% { transform: translate(-25%, -150%) rotate(-38deg) scale(.6); visibility: visible; }
+  100% { transform: translate(-25%, -150%) rotate(-38deg) scale(.6); visibility: hidden; }
+}
+.hero .lead .swap.r b.off { animation-name: peel-r; }
+@keyframes peel-r {
+  0% { transform: none; }
+  35% { transform: rotate(7deg) skewX(8deg) scale(1.03); }
+  99% { transform: translate(25%, -150%) rotate(38deg) scale(.6); visibility: visible; }
+  100% { transform: translate(25%, -150%) rotate(38deg) scale(.6); visibility: hidden; }
+}
+@media (prefers-reduced-motion: reduce) { .hero .lead .swap b.on, .hero .lead .swap b.off { animation: none; } .hero .lead .swap b.off { visibility: hidden; } }
+.hero .lead img { width: min(clamp(80px, 9vw, 140px), 15vh); border-radius: 22%; transform: rotate(-6deg); filter: drop-shadow(0 6px 0 #01390022); }
 /* sized by width AND height, so on wide/short windows the title still ends above the green curve */
 .hero h1 { font-size: min(clamp(90px, 15.5vw, 300px), 23vh); margin-top: .9vw; } /* 23vh = biggest that still clears the bowl and the hill */
 .hero h1 .line { display: block; }
@@ -296,7 +326,7 @@ body, .story, .cat, .how, .big, .foot, .hero .hill, .preloader {
 .foot h2 { font-size: clamp(60px, 8vw, 140px); }
 .foot h5 { font-family: var(--f-display); font-weight: 900; font-size: 26px; text-transform: uppercase; margin-bottom: 12px; }
 .foot p, .foot li { font-size: 15px; line-height: 1.7; list-style: none; opacity: .9; }
-.foot .badge { width: 150px; transform: rotate(-6deg); background: var(--lime); border-radius: 80px; padding: 10px; margin-top: 30px; }
+.foot .badge { width: 150px; transform: rotate(-6deg); border-radius: 22%; box-shadow: 0 0 0 4px var(--lime); margin-top: 30px; }
 .foot .fine { max-width: 1360px; margin: 10vh auto 0; display: flex; justify-content: space-between; font-size: 13px; opacity: .7; gap: 20px; flex-wrap: wrap; }
 .pill {
   display: inline-flex; align-items: center; gap: 10px; padding: 16px 26px; border-radius: 99px;

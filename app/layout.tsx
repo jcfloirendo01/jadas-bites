@@ -9,7 +9,7 @@ const hand = Nothing_You_Could_Do({ subsets: ["latin"], weight: "400", variable:
 export const metadata: Metadata = {
   title: "Jada's Bites — Salad Bowls, Wraps, Sandos & Healthy Snacks",
   description: "Fresh salad bowls, pasta bowls, salad wraps, sandwiches and overnight oats. Order online for delivery — cash or GCash.",
-  icons: { icon: "/assets/logo-circle.png", apple: "/assets/logo-circle.png" },
+  icons: { icon: "/assets/logo-icon.png", apple: "/assets/logo-icon.png" },
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {

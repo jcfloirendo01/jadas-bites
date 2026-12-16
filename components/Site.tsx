@@ -11,6 +11,25 @@ import { CartDrawer, ItemModal } from "./Overlays";
 gsap.registerPlugin(ScrollTrigger);
 
 const HERO_ITEM = MENU.find((m) => m.id === "classic-chicken")!;
+// the small line above "Leaf it to us" flips through these questions
+const LEADS: [string, string][] = [["Craving", "greens?"], ["Lunch", "plans?"], ["Too busy", "to cook?"], ["Feeling", "hungry?"]];
+function LeadSwap({ side }: { side: 0 | 1 }) {
+  const [i, setI] = useState(0);
+  useEffect(() => {
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const t = setInterval(() => setI((n) => (n + 1) % LEADS.length), 4500); // each line stays up 4.5s
+    return () => clearInterval(t);
+  }, []);
+  const prev = (i + LEADS.length - 1) % LEADS.length;
+  // every phrase sits in the same grid cell, so the box is as wide as the longest one and the logo never shifts
+  return (
+    <span className={`swap ${side ? "r" : "l"}`}>
+      {LEADS.map((p, n) => (
+        <b key={n} className={n === i ? "on" : n === prev ? "off" : ""} aria-hidden={n !== i}>{p[side]}</b>
+      ))}
+    </span>
+  );
+}
 // lettuce leaves that fall into the empty hero bowl (position/size in % of the bowl)
 const LEAVES = [
   { src: "1", x: 12, y: 14, w: 36, r: -30 },
@@ -307,7 +326,7 @@ function Page() {
 
       <div className="preloader">
         <div>
-          <img src="/assets/logo-circle.png" alt="" />
+          <img src="/assets/logo.webp" alt="" />
           <div className="display">Tossing your greens…</div>
         </div>
         <div className="count display">0</div>
@@ -320,9 +339,9 @@ function Page() {
       {/* HERO */}
       <section className="hero">
         <div className="lead display">
-          <span>We&apos;re</span>
-          <img src="/assets/logo-circle.png" alt="Jada's Bites" />
-          <span>here to</span>
+          <LeadSwap side={0} />
+          <img src="/assets/logo.webp" alt="Jada's Bites" />
+          <LeadSwap side={1} />
         </div>
         <h1 className="display" style={{ position: "relative", zIndex: 1 }}>
           <span className="line">{arc("Leaf it")}</span>
@@ -555,7 +574,7 @@ function Footer() {
       <div className="foot-grid">
         <div>
           <h2 className="display">Stay green,<br />stay fed.</h2>
-          <img className="badge" src="/assets/logo-badge.png" alt="Jada's Bites" />
+          <img className="badge" src="/assets/logo.webp" alt="Jada's Bites" />
         </div>
         <div>
           <h5>Order</h5>
