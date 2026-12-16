@@ -46,7 +46,8 @@ const LEAVES = [
   { src: "5", x: 34, y: 42, w: 32, r: 190 },
 ];
 
-const split = (s: string) => s.split("").map((c, i) => (c === " " ? " " : <span className="ch" key={i}>{c}</span>));
+// .ch takes the reveal animations, the inner .g takes the hover bulge, so they never fight
+const split = (s: string) => s.split("").map((c, i) => (c === " " ? " " : <span className="ch" key={i}><span className="g">{c}</span></span>));
 // masking tape: a flat strip + its peeled-back end; --peel (0 stuck … 1 peeled) is driven by scroll
 const Tape = ({ className = "" }: { className?: string }) => (
   <div className={`tape ${className}`}><i className="flat" /><i className="flap" /></div>
@@ -231,27 +232,35 @@ function Page() {
     window.addEventListener("mouseup", up);
     document.documentElement.addEventListener("mouseleave", out);
 
-    // hero title "magnetic bulge": letters near the cursor lift, grow and tilt away from it, then spring back
-    const heroH1 = document.querySelector<HTMLElement>(".hero h1");
-    const glyphs = gsap.utils.toArray<HTMLElement>(".hero h1 .g");
+    // "magnetic bulge" on the big headings (hero title, Pick your greens, the category names, How it works,
+    // BOWLS, Stay green): letters near the cursor lift, grow and tilt away from it, then spring back
+    const groups = gsap.utils.toArray<HTMLElement>(".bulge").map((el) => ({ el, hero: el.matches(".hero h1"), glyphs: gsap.utils.toArray<HTMLElement>(el.querySelectorAll(".g")) }));
     const bent = new Set<HTMLElement>();
     const canHover = window.matchMedia("(hover: hover) and (pointer: fine)").matches;
     const release = (g: HTMLElement) => { bent.delete(g); gsap.to(g, { y: 0, scale: 1, rotate: 0, duration: 1.1, ease: "elastic.out(1, 0.45)", overwrite: "auto" }); };
-    const bulge = (e: MouseEvent) => {
-      if (!titleReady || !heroH1 || !canHover) return;
-      const em = parseFloat(getComputedStyle(heroH1).fontSize);
-      const R = em * 1.1; // reach: the letter under the cursor + about one neighbour each side
-      glyphs.forEach((g) => {
-        if (!g.parentElement) return; // letter was re-rendered away (e.g. hot reload)
-        const b = g.parentElement.getBoundingClientRect(); // measure the un-bulged letter
-        const dx = b.left + b.width / 2 - e.clientX, dy = b.top + b.height / 2 - e.clientY;
-        const f = Math.max(0, 1 - (dx * dx + dy * dy) / (R * R)) ** 2;
-        if (f > 0.01) {
-          bent.add(g);
-          gsap.to(g, { y: -0.075 * em * f, scale: 1 + 0.08 * f, rotate: 9 * f * gsap.utils.clamp(-1, 1, dx / (em * 0.5)), duration: 0.45, ease: "power3.out", overwrite: "auto" });
-        } else if (bent.has(g)) release(g);
+    let mx = -1e4, my = -1e4;
+    const bend = () => {
+      if (!canHover) return;
+      groups.forEach(({ el, hero, glyphs }) => {
+        const em = parseFloat(getComputedStyle(el).fontSize);
+        const R = em * 1.1; // reach: the letter under the cursor + about one neighbour each side
+        const box = el.getBoundingClientRect();
+        const near = (!hero || titleReady) && mx > box.left - R && mx < box.right + R && my > box.top - R && my < box.bottom + R;
+        glyphs.forEach((g) => {
+          if (!g.parentElement) return; // letter was re-rendered away (e.g. hot reload)
+          if (!near) { if (bent.has(g)) release(g); return; }
+          const b = g.parentElement.getBoundingClientRect(); // measure the un-bulged letter
+          const dx = b.left + b.width / 2 - mx, dy = b.top + b.height / 2 - my;
+          const f = Math.max(0, 1 - (dx * dx + dy * dy) / (R * R)) ** 2;
+          if (f > 0.01) {
+            bent.add(g);
+            gsap.to(g, { y: -0.075 * em * f, scale: 1 + 0.08 * f, rotate: 9 * f * gsap.utils.clamp(-1, 1, dx / (em * 0.5)), duration: 0.45, ease: "power3.out", overwrite: "auto" });
+          } else if (bent.has(g)) release(g);
+        });
       });
     };
+    const bulge = (e: MouseEvent) => { mx = e.clientX; my = e.clientY; bend(); };
+    lenis.on("scroll", () => { if (bent.size) bend(); }); // the page can scroll letters out from under a still mouse
     const releaseAll = () => bent.forEach(release);
     window.addEventListener("mousemove", bulge);
 
@@ -343,7 +352,7 @@ function Page() {
           <img src="/assets/logo.webp" alt="Jada's Bites" />
           <LeadSwap side={1} />
         </div>
-        <h1 className="display" style={{ position: "relative", zIndex: 1 }}>
+        <h1 className="display bulge" style={{ position: "relative", zIndex: 1 }}>
           <span className="line">{arc("Leaf it")}</span>
           <span className="line">{arc("to us")}</span>
         </h1>
@@ -409,7 +418,7 @@ function Page() {
       <section className="menu-intro" id="menu">
         <span className="hand n1">made to order ✿</span>
         <span className="hand n2">tap a dish to customize →</span>
-        <h2 className="display" style={{ overflow: "hidden" }}>{split("Pick your")}<br />{split("greens")}</h2>
+        <h2 className="display bulge clip">{split("Pick your")}<br />{split("greens")}</h2>
         <p>Five ways to eat your greens. Every bowl, wrap and sando is made fresh to order with crisp lettuce and our house dressings.</p>
       </section>
 
@@ -418,7 +427,7 @@ function Page() {
           <div className="cat-head">
             <div>
               <div className="cat-num">0{ci + 1} / 0{CATEGORIES.length}</div>
-              <h3 className="display" style={{ overflow: "hidden" }}>{split(c.name)}</h3>
+              <h3 className="display bulge clip">{split(c.name)}</h3>
               <div className="hand" style={{ color: c.ink }}>{c.scribble}</div>
             </div>
             <p className="tag">{c.tagline}</p>
@@ -436,7 +445,7 @@ function Page() {
 
       {/* HOW */}
       <section className="how" id="how" style={{ zIndex: 10 }}>
-        <h2 className="display">How it works</h2>
+        <h2 className="display bulge">{split("How it works")}</h2>
         <div className="steps">
           {[
             ["Pick", "Choose your bowl, wrap, sando or snack. Load it up with add-ons."],
@@ -456,8 +465,8 @@ function Page() {
       {/* BIG WORDS */}
       <section className="big">
         <div className="kicker display">Tossed fresh for<br />the everyday moments.</div>
-        <div className="huge display">
-          <span className="l">B</span><span className="o"><img src="/assets/hero-bowl.webp" alt={HERO_ITEM.name} /></span><span className="l">W</span><span className="l">L</span><span className="l">S</span>
+        <div className="huge display bulge">
+          <span className="l"><span className="g">B</span></span><span className="o"><img className="g" src="/assets/hero-bowl.webp" alt={HERO_ITEM.name} /></span>{"WLS".split("").map((c) => <span className="l" key={c}><span className="g">{c}</span></span>)}
         </div>
         <div className="scrawl hand" style={{ left: "12%", bottom: "12%" }}>— every single one<br />made to order</div>
         <div style={{ marginTop: "6vh" }}><a href="#menu" onClick={go("menu")} className="pill dark">Start your order →</a></div>
@@ -573,7 +582,7 @@ function Footer() {
     <footer className="foot" id="contact">
       <div className="foot-grid">
         <div>
-          <h2 className="display">Stay green,<br />stay fed.</h2>
+          <h2 className="display bulge">{split("Stay green,")}<br />{split("stay fed.")}</h2>
           <img className="badge" src="/assets/logo.webp" alt="Jada's Bites" />
         </div>
         <div>
