@@ -148,7 +148,7 @@ function Page() {
       // story
       gsap.from(".sticky-note", { y: 200, rotate: -25, ease: "none", scrollTrigger: { trigger: ".story", start: "top bottom", end: "center center", scrub: true } });
       gsap.from(".story .kraft", { y: 260, rotate: 8, ease: "none", scrollTrigger: { trigger: ".story", start: "top bottom", end: "center center", scrub: true } });
-      // "lunch, sorted." photo flutters in like a sheet of paper hanging from its tape, then settles
+      // "breakfast, sorted." photo flutters in like a sheet of paper hanging from its tape, then settles
       gsap.fromTo(".story .polaroid", { y: 80 }, { y: -80, ease: "none", scrollTrigger: { trigger: ".story", start: "top bottom", end: "bottom top", scrub: true } });
       gsap.fromTo(".story .polaroid",
         { rotate: -26, rotateX: 62, rotateY: -28, transformPerspective: 900, transformOrigin: "35% 0%" },
@@ -393,8 +393,8 @@ function Page() {
         <div className="polaroid" style={{ left: "6%", top: "34vh" }}>
           <i className="sheen" />
           <Tape />
-          <div className="ph"><FoodArt item={MENU.find((m) => m.id === "sriracha-wrap")!} /></div>
-          <div className="cap hand">lunch, sorted.</div>
+          <div className="ph photo"><img src="/assets/story-sandos.webp" alt="Boxed chicken and ham sandwiches, ready to go" /></div>
+          <div className="cap hand">breakfast, sorted.</div>
         </div>
         <div className="story-grid">
           <div className="sticky-note">
