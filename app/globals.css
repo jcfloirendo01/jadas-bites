@@ -141,7 +141,12 @@ body, .story, .cat, .how, .big, .foot, .hero .hill, .preloader {
 .hero h1 { font-size: min(clamp(90px, 15.5vw, 300px), 23vh); margin-top: .9vw; } /* 23vh = biggest that still clears the bowl and the hill */
 .hero h1 .line { display: block; }
 .hero h1 { --arc-drop: .06em; --arc-tilt: 7deg; }
-.hero h1 .g { display: inline-block; transform-origin: 50% 100%; will-change: transform; }
+.bulge .ch, .bulge .g { display: inline-block; }
+.w { display: inline-block; white-space: nowrap; } /* a word never splits across lines */
+.cat-head h3 .w { display: block; } /* category names stack one word per line: PASTA / BOWLS */
+.bulge .g { transform-origin: 50% 100%; }
+.hero h1 .g { will-change: transform; }
+.bulge.clip { overflow: hidden; overflow: clip; overflow-clip-margin: .14em; } /* still hides letters before they rise in, but lets a bulging one poke out */
 .hero h1 .ch {
   display: inline-block; transform-origin: 50% 100%;
   /* upward arc like the hill: middle letters rise, end letters dip and lean out */
@@ -226,6 +231,8 @@ body, .story, .cat, .how, .big, .foot, .hero .hill, .preloader {
 .story .polaroid .cap { position: absolute; bottom: 8px; left: 0; right: 0; text-align: center; font-size: 19px; color: #333; }
 .story .polaroid .tape { z-index: 3; top: -14px; left: 40px; width: 90px; transform: rotate(-12deg); }
 .story .polaroid .ph { aspect-ratio: 1; background: var(--lime); display: grid; place-items: center; padding: 10px; }
+.story .polaroid .ph.photo { padding: 0; overflow: hidden; }
+.story .polaroid .ph.photo img { width: 100%; height: 100%; object-fit: cover; }
 
 /* ── Wavy ribbon ───────────────────────────────────────────── */
 .ribbon { position: relative; z-index: 5; margin: calc(-21.25vw * .5) 0 -14vh; pointer-events: none; } /* svg is 21.25vw tall: the story ends at its middle on every screen */
@@ -418,9 +425,13 @@ body, .story, .cat, .how, .big, .foot, .hero .hill, .preloader {
 .line { display: grid; grid-template-columns: 64px 1fr auto; gap: 14px; align-items: center; padding: 14px 0; border-bottom: 1px solid #01390018; }
 .line .mini { width: 64px; height: 64px; }
 .line .mini .food-svg { width: 100%; height: 100%; overflow: visible; }
-.line b { font-family: var(--f-display); font-weight: 800; font-size: 22px; text-transform: uppercase; line-height: 1; }
+.line b { display: block; font-family: var(--f-display); font-weight: 800; font-size: 22px; text-transform: uppercase; line-height: 1; } /* own line, so the stepper always sits under the name */
 .line small { display: block; font-size: 12.5px; opacity: .7; margin-top: 3px; }
+.line .end { display: flex; flex-direction: column; align-items: flex-end; gap: 10px; align-self: stretch; justify-content: space-between; }
 .line .amt { font-weight: 700; text-align: right; }
+.line .del { width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; color: var(--forest); opacity: .55; transition: opacity .2s, background .2s, color .2s, transform .3s var(--wave); }
+.line .del svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.line .del:hover, .line .del:focus-visible { opacity: 1; background: #d23b1c; color: #fff; transform: rotate(-8deg) scale(1.08); }
 .line .stepper { margin-top: 8px; border-width: 1.5px; }
 .line .stepper button { width: 30px; height: 30px; font-size: 16px; }
 .empty { text-align: center; padding: 60px 0; }

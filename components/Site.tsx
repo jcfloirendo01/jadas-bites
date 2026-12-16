@@ -46,7 +46,12 @@ const LEAVES = [
   { src: "5", x: 34, y: 42, w: 32, r: 190 },
 ];
 
-const split = (s: string) => s.split("").map((c, i) => (c === " " ? " " : <span className="ch" key={i}>{c}</span>));
+// .ch takes the reveal animations, the inner .g takes the hover bulge, so they never fight
+// each word is kept whole (letters are inline-blocks now, and the browser would otherwise break a word between any two)
+const split = (s: string) => s.split(" ").flatMap((w, wi) => [
+  wi ? " " : null,
+  <span className="w" key={wi}>{w.split("").map((c, i) => <span className="ch" key={i}><span className="g">{c}</span></span>)}</span>,
+]);
 // masking tape: a flat strip + its peeled-back end; --peel (0 stuck … 1 peeled) is driven by scroll
 const Tape = ({ className = "" }: { className?: string }) => (
   <div className={`tape ${className}`}><i className="flat" /><i className="flap" /></div>
@@ -143,7 +148,7 @@ function Page() {
       // story
       gsap.from(".sticky-note", { y: 200, rotate: -25, ease: "none", scrollTrigger: { trigger: ".story", start: "top bottom", end: "center center", scrub: true } });
       gsap.from(".story .kraft", { y: 260, rotate: 8, ease: "none", scrollTrigger: { trigger: ".story", start: "top bottom", end: "center center", scrub: true } });
-      // "lunch, sorted." photo flutters in like a sheet of paper hanging from its tape, then settles
+      // "breakfast, sorted." photo flutters in like a sheet of paper hanging from its tape, then settles
       gsap.fromTo(".story .polaroid", { y: 80 }, { y: -80, ease: "none", scrollTrigger: { trigger: ".story", start: "top bottom", end: "bottom top", scrub: true } });
       gsap.fromTo(".story .polaroid",
         { rotate: -26, rotateX: 62, rotateY: -28, transformPerspective: 900, transformOrigin: "35% 0%" },
@@ -177,14 +182,16 @@ function Page() {
         gsap.from(cat.querySelectorAll(".cat-head h3 .ch"), { yPercent: 100, opacity: 0, stagger: 0.03, duration: 0.7, ease: "back.out(2)", scrollTrigger: { trigger: cat, start: "top 70%" } });
         gsap.from(cat.querySelectorAll(".cat-head .hand"), { opacity: 0, x: -30, duration: 0.8, delay: 0.4, scrollTrigger: { trigger: cat, start: "top 70%" } });
       });
+      // cards wait hidden below their spot from the start (otherwise they show in place, vanish when the
+      // trigger fires and rise again: a "double" entrance). The CSS hover transition is off while they wait
+      // and fly in, so it can't chase the tween; it comes back once they land on their own tilt.
+      gsap.set(".card", { y: 120, opacity: 0, rotate: () => gsap.utils.random(-12, 12), transition: "none" });
       ScrollTrigger.batch(".card", {
         start: "top 90%",
-        // the card's CSS hover transition would chase every frame of this tween and then replay the rise
-        // after clearProps (a "double" entrance): switch it off while the card flies in, hand it back after
-        onEnter: (els) => {
-          gsap.set(els, { transition: "none" });
-          gsap.from(els, { y: 120, rotate: () => gsap.utils.random(-12, 12), opacity: 0, stagger: 0.09, duration: 1, ease: "back.out(1.4)", clearProps: "transform,opacity,transition" });
-        },
+        onEnter: (els) => gsap.to(els, {
+          y: 0, opacity: 1, rotate: (_i: number, el: HTMLElement) => parseFloat(getComputedStyle(el).getPropertyValue("--tilt")) || 0,
+          stagger: 0.09, duration: 1, ease: "back.out(1.4)", clearProps: "transform,opacity,transition",
+        }),
         once: true,
       });
 
@@ -231,27 +238,35 @@ function Page() {
     window.addEventListener("mouseup", up);
     document.documentElement.addEventListener("mouseleave", out);
 
-    // hero title "magnetic bulge": letters near the cursor lift, grow and tilt away from it, then spring back
-    const heroH1 = document.querySelector<HTMLElement>(".hero h1");
-    const glyphs = gsap.utils.toArray<HTMLElement>(".hero h1 .g");
+    // "magnetic bulge" on the big headings (hero title, Pick your greens, the category names, How it works,
+    // BOWLS, Stay green): letters near the cursor lift, grow and tilt away from it, then spring back
+    const groups = gsap.utils.toArray<HTMLElement>(".bulge").map((el) => ({ el, hero: el.matches(".hero h1"), glyphs: gsap.utils.toArray<HTMLElement>(el.querySelectorAll(".g")) }));
     const bent = new Set<HTMLElement>();
     const canHover = window.matchMedia("(hover: hover) and (pointer: fine)").matches;
     const release = (g: HTMLElement) => { bent.delete(g); gsap.to(g, { y: 0, scale: 1, rotate: 0, duration: 1.1, ease: "elastic.out(1, 0.45)", overwrite: "auto" }); };
-    const bulge = (e: MouseEvent) => {
-      if (!titleReady || !heroH1 || !canHover) return;
-      const em = parseFloat(getComputedStyle(heroH1).fontSize);
-      const R = em * 1.1; // reach: the letter under the cursor + about one neighbour each side
-      glyphs.forEach((g) => {
-        if (!g.parentElement) return; // letter was re-rendered away (e.g. hot reload)
-        const b = g.parentElement.getBoundingClientRect(); // measure the un-bulged letter
-        const dx = b.left + b.width / 2 - e.clientX, dy = b.top + b.height / 2 - e.clientY;
-        const f = Math.max(0, 1 - (dx * dx + dy * dy) / (R * R)) ** 2;
-        if (f > 0.01) {
-          bent.add(g);
-          gsap.to(g, { y: -0.075 * em * f, scale: 1 + 0.08 * f, rotate: 9 * f * gsap.utils.clamp(-1, 1, dx / (em * 0.5)), duration: 0.45, ease: "power3.out", overwrite: "auto" });
-        } else if (bent.has(g)) release(g);
+    let mx = -1e4, my = -1e4;
+    const bend = () => {
+      if (!canHover) return;
+      groups.forEach(({ el, hero, glyphs }) => {
+        const em = parseFloat(getComputedStyle(el).fontSize);
+        const R = em * 1.1; // reach: the letter under the cursor + about one neighbour each side
+        const box = el.getBoundingClientRect();
+        const near = (!hero || titleReady) && mx > box.left - R && mx < box.right + R && my > box.top - R && my < box.bottom + R;
+        glyphs.forEach((g) => {
+          if (!g.parentElement) return; // letter was re-rendered away (e.g. hot reload)
+          if (!near) { if (bent.has(g)) release(g); return; }
+          const b = g.parentElement.getBoundingClientRect(); // measure the un-bulged letter
+          const dx = b.left + b.width / 2 - mx, dy = b.top + b.height / 2 - my;
+          const f = Math.max(0, 1 - (dx * dx + dy * dy) / (R * R)) ** 2;
+          if (f > 0.01) {
+            bent.add(g);
+            gsap.to(g, { y: -0.075 * em * f, scale: 1 + 0.08 * f, rotate: 9 * f * gsap.utils.clamp(-1, 1, dx / (em * 0.5)), duration: 0.45, ease: "power3.out", overwrite: "auto" });
+          } else if (bent.has(g)) release(g);
+        });
       });
     };
+    const bulge = (e: MouseEvent) => { mx = e.clientX; my = e.clientY; bend(); };
+    lenis.on("scroll", () => { if (bent.size) bend(); }); // the page can scroll letters out from under a still mouse
     const releaseAll = () => bent.forEach(release);
     window.addEventListener("mousemove", bulge);
 
@@ -343,7 +358,7 @@ function Page() {
           <img src="/assets/logo.webp" alt="Jada's Bites" />
           <LeadSwap side={1} />
         </div>
-        <h1 className="display" style={{ position: "relative", zIndex: 1 }}>
+        <h1 className="display bulge" style={{ position: "relative", zIndex: 1 }}>
           <span className="line">{arc("Leaf it")}</span>
           <span className="line">{arc("to us")}</span>
         </h1>
@@ -378,8 +393,8 @@ function Page() {
         <div className="polaroid" style={{ left: "6%", top: "34vh" }}>
           <i className="sheen" />
           <Tape />
-          <div className="ph"><FoodArt item={MENU.find((m) => m.id === "sriracha-wrap")!} /></div>
-          <div className="cap hand">lunch, sorted.</div>
+          <div className="ph photo"><img src="/assets/story-sandos.webp" alt="Boxed chicken and ham sandwiches, ready to go" /></div>
+          <div className="cap hand">breakfast, sorted.</div>
         </div>
         <div className="story-grid">
           <div className="sticky-note">
@@ -409,7 +424,7 @@ function Page() {
       <section className="menu-intro" id="menu">
         <span className="hand n1">made to order ✿</span>
         <span className="hand n2">tap a dish to customize →</span>
-        <h2 className="display" style={{ overflow: "hidden" }}>{split("Pick your")}<br />{split("greens")}</h2>
+        <h2 className="display bulge clip">{split("Pick your")}<br />{split("greens")}</h2>
         <p>Five ways to eat your greens. Every bowl, wrap and sando is made fresh to order with crisp lettuce and our house dressings.</p>
       </section>
 
@@ -418,7 +433,7 @@ function Page() {
           <div className="cat-head">
             <div>
               <div className="cat-num">0{ci + 1} / 0{CATEGORIES.length}</div>
-              <h3 className="display" style={{ overflow: "hidden" }}>{split(c.name)}</h3>
+              <h3 className="display bulge clip">{split(c.name)}</h3>
               <div className="hand" style={{ color: c.ink }}>{c.scribble}</div>
             </div>
             <p className="tag">{c.tagline}</p>
@@ -436,7 +451,7 @@ function Page() {
 
       {/* HOW */}
       <section className="how" id="how" style={{ zIndex: 10 }}>
-        <h2 className="display">How it works</h2>
+        <h2 className="display bulge">{split("How it works")}</h2>
         <div className="steps">
           {[
             ["Pick", "Choose your bowl, wrap, sando or snack. Load it up with add-ons."],
@@ -456,8 +471,8 @@ function Page() {
       {/* BIG WORDS */}
       <section className="big">
         <div className="kicker display">Tossed fresh for<br />the everyday moments.</div>
-        <div className="huge display">
-          <span className="l">B</span><span className="o"><img src="/assets/hero-bowl.webp" alt={HERO_ITEM.name} /></span><span className="l">W</span><span className="l">L</span><span className="l">S</span>
+        <div className="huge display bulge">
+          <span className="l"><span className="g">B</span></span><span className="o"><img className="g" src="/assets/hero-bowl.webp" alt={HERO_ITEM.name} /></span>{"WLS".split("").map((c) => <span className="l" key={c}><span className="g">{c}</span></span>)}
         </div>
         <div className="scrawl hand" style={{ left: "12%", bottom: "12%" }}>— every single one<br />made to order</div>
         <div style={{ marginTop: "6vh" }}><a href="#menu" onClick={go("menu")} className="pill dark">Start your order →</a></div>
@@ -573,7 +588,7 @@ function Footer() {
     <footer className="foot" id="contact">
       <div className="foot-grid">
         <div>
-          <h2 className="display">Stay green,<br />stay fed.</h2>
+          <h2 className="display bulge">{split("Stay green,")}<br />{split("stay fed.")}</h2>
           <img className="badge" src="/assets/logo.webp" alt="Jada's Bites" />
         </div>
         <div>
