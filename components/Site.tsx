@@ -11,7 +11,6 @@ import { CartDrawer, ItemModal } from "./Overlays";
 gsap.registerPlugin(ScrollTrigger);
 
 const HERO_ITEM = MENU.find((m) => m.id === "classic-chicken")!;
-const O_ITEM = MENU.find((m) => m.id === "mango-kani")!;
 // lettuce leaves that fall into the empty hero bowl (position/size in % of the bowl)
 const LEAVES = [
   { src: "1", x: 12, y: 14, w: 36, r: -30 },
@@ -161,7 +160,12 @@ function Page() {
       });
       ScrollTrigger.batch(".card", {
         start: "top 90%",
-        onEnter: (els) => gsap.from(els, { y: 120, rotate: () => gsap.utils.random(-12, 12), opacity: 0, stagger: 0.09, duration: 1, ease: "back.out(1.4)", clearProps: "transform,opacity" }),
+        // the card's CSS hover transition would chase every frame of this tween and then replay the rise
+        // after clearProps (a "double" entrance): switch it off while the card flies in, hand it back after
+        onEnter: (els) => {
+          gsap.set(els, { transition: "none" });
+          gsap.from(els, { y: 120, rotate: () => gsap.utils.random(-12, 12), opacity: 0, stagger: 0.09, duration: 1, ease: "back.out(1.4)", clearProps: "transform,opacity,transition" });
+        },
         once: true,
       });
 
@@ -170,7 +174,9 @@ function Page() {
 
       // big words
       gsap.from(".big .huge .l", { x: (i) => (i < 2 ? -300 : 300) * (i % 2 ? 1.4 : 1), opacity: 0, ease: "none", scrollTrigger: { trigger: ".big", start: "top bottom", end: "center center", scrub: true } });
-      gsap.fromTo(".big .huge .o", { rotate: -200, scale: 0.4 }, { rotate: 120, scale: 1, ease: "none", scrollTrigger: { trigger: ".big", start: "top bottom", end: "bottom top", scrub: true } });
+      // the bowl keeps spinning through the section, but reaches full size as the word arrives, so B and W sit as tight to it as the other letters
+      gsap.fromTo(".big .huge .o", { rotate: -200 }, { rotate: 120, ease: "none", scrollTrigger: { trigger: ".big", start: "top bottom", end: "bottom top", scrub: true } });
+      gsap.fromTo(".big .huge .o", { scale: 0.4 }, { scale: 1, ease: "none", immediateRender: true, scrollTrigger: { trigger: ".big .huge", start: "top bottom", end: "center 65%", scrub: true } });
     }, root);
 
     // custom cursor: a kraft-paper arrow sticker; swings with movement, grows over things you can click,
@@ -432,7 +438,7 @@ function Page() {
       <section className="big">
         <div className="kicker display">Tossed fresh for<br />the everyday moments.</div>
         <div className="huge display">
-          <span className="l">B</span><span className="o"><FoodArt item={O_ITEM} /></span><span className="l">W</span><span className="l">L</span><span className="l">S</span>
+          <span className="l">B</span><span className="o"><img src="/assets/hero-bowl.webp" alt={HERO_ITEM.name} /></span><span className="l">W</span><span className="l">L</span><span className="l">S</span>
         </div>
         <div className="scrawl hand" style={{ left: "12%", bottom: "12%" }}>— every single one<br />made to order</div>
         <div style={{ marginTop: "6vh" }}><a href="#menu" onClick={go("menu")} className="pill dark">Start your order →</a></div>
@@ -452,7 +458,16 @@ function Card({ item, i, bg }: { item: MenuItem; i: number; bg: string }) {
   return (
     <article className="card" style={{ ["--tilt" as string]: `${tilt}deg`, ["--tape-r" as string]: `${-tilt * 1.5}deg` }} onClick={() => pick(item)}>
       <Tape />
-      {item.bestseller && <div className="fave">Fan<br />fave ★</div>}
+      {item.bestseller && (
+        <div className="fave" aria-label="Fan fave">
+          <svg viewBox="0 0 100 100" aria-hidden="true">
+            <defs><path id="fave-ring" d="M50 50m-36 0a36 36 0 1 1 72 0a36 36 0 1 1-72 0" /></defs>
+            {/* textLength = the ring's circumference, so the repeats meet seamlessly all the way round */}
+            <text><textPath href="#fave-ring" textLength="226" lengthAdjust="spacingAndGlyphs">FAN FAVE ✦ FAN FAVE ✦ FAN FAVE ✦ </textPath></text>
+            <text className="star" x="50" y="50" dy=".35em" textAnchor="middle">★</text>
+          </svg>
+        </div>
+      )}
       <div className="art" style={{ background: `radial-gradient(circle at 50% 55%, ${bg}55 0 60%, transparent 61%)` }}><FoodArt item={item} /></div>
       <h4>{item.name}</h4>
       <p className="desc">{item.description}</p>
@@ -468,15 +483,23 @@ function Card({ item, i, bg }: { item: MenuItem; i: number; bg: string }) {
 }
 
 function BagTag() {
-  const { count, setOpen } = useCart();
+  const { count, open, setOpen } = useCart();
   const ref = useRef<HTMLButtonElement>(null);
+  // the tag is the bag's pull-tab: it rides down on the drawer's bottom edge, and back up when it closes
+  const [pull, setPull] = useState<"" | "pulled" | "released">("");
+  useEffect(() => {
+    if (open) { setPull("pulled"); return; }
+    setPull((p) => (p === "pulled" ? "released" : p));
+    const t = setTimeout(() => setPull(""), 560);
+    return () => clearTimeout(t);
+  }, [open]);
   useEffect(() => {
     const bump = () => { const el = ref.current; if (!el) return; el.classList.remove("bump"); void el.offsetWidth; el.classList.add("bump"); };
     window.addEventListener("jg:added", bump);
     return () => window.removeEventListener("jg:added", bump);
   }, []);
   return (
-    <button ref={ref} className="bag-tag" onClick={() => setOpen(true)} aria-label={`Open your bag, ${count} items`}>
+    <button ref={ref} className={`bag-tag ${pull}`} onClick={() => setOpen(true)} aria-label={`Open your bag, ${count} items`}>
       Your bag<br /><span className="n">{count}</span>
     </button>
   );

@@ -237,7 +237,9 @@ body, .story, .cat, .how, .big, .foot, .hero .hill, .preloader {
 .card .art { aspect-ratio: 1; margin: 6px 10px 12px; transition: transform .8s var(--wave); }
 .card:hover .art { transform: rotate(14deg) scale(1.05); }
 .card .art .food-svg { width: 100%; height: 100%; overflow: visible; }
-.card .art .food-photo { width: 100%; height: 100%; object-fit: cover; border-radius: 50%; }
+/* stand-in dish photos (cut out of the printed menu): whole dish visible, sitting on the card with a soft shadow */
+.food-photo { display: block; width: 100%; height: 100%; object-fit: contain; filter: drop-shadow(0 12px 14px #01390040); pointer-events: none; user-select: none; }
+.modal .left .food-photo { max-height: 70vh; }
 .card h4 { font-family: var(--f-display); font-weight: 900; text-transform: uppercase; font-size: 34px; line-height: .9; }
 .card .desc { font-size: 14px; line-height: 1.45; margin-top: 8px; opacity: .8; flex: 1; }
 .macros { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 14px; }
@@ -252,13 +254,15 @@ body, .story, .cat, .how, .big, .foot, .hero .hill, .preloader {
 }
 .add-btn:hover { transform: scale(1.08) rotate(-3deg); background: #000; }
 .fave {
-  position: absolute; top: -14px; right: -14px; width: 78px; height: 78px; border-radius: 50%; z-index: 2;
-  background: var(--yellow); color: var(--forest); display: grid; place-items: center; text-align: center;
-  font-family: var(--f-display); font-weight: 900; font-size: 15px; line-height: .9; text-transform: uppercase;
-  border: 3px dashed var(--forest); transform: rotate(14deg); box-shadow: 0 0 0 5px var(--yellow), 0 8px 14px #0003;
+  position: absolute; top: -14px; right: -14px; width: 84px; height: 84px; border-radius: 50%; z-index: 2;
+  background: var(--yellow); color: var(--forest); border: 1.5px dashed var(--forest);
+  box-shadow: 0 0 0 5px var(--yellow), 0 8px 14px #0003;
   animation: spin 14s linear infinite;
 }
-@keyframes spin { to { transform: rotate(374deg); } }
+.fave svg { width: 100%; height: 100%; display: block; overflow: visible; }
+.fave text { font-family: var(--f-display); font-weight: 700; font-size: 15px; fill: var(--forest); letter-spacing: .5px; }
+.fave .star { font-size: 30px; }
+@keyframes spin { from { transform: rotate(14deg); } to { transform: rotate(374deg); } }
 .addons-note {
   max-width: 1360px; margin: 9vh auto 0; display: flex; flex-wrap: wrap; align-items: center; gap: 10px;
 }
@@ -282,8 +286,8 @@ body, .story, .cat, .how, .big, .foot, .hero .hill, .preloader {
 .big { padding: 24vh 0 18vh; text-align: center; overflow: hidden; position: relative; z-index: 11; margin-top: -120px; background-color: var(--lime); border-radius: 60% 60% 0 0 / 120px 120px 0 0; }
 .big .kicker { font-size: clamp(40px, 5vw, 80px); }
 .big .huge { font-size: clamp(140px, 30vw, 520px); white-space: nowrap; display: flex; justify-content: center; align-items: center; margin-top: 4vh; }
-.big .huge .o { display: inline-block; width: .82em; height: .82em; margin: 0 .02em; }
-.big .huge .o svg { width: 100%; height: 100%; overflow: visible; filter: drop-shadow(0 20px 30px #01390055); }
+.big .huge .o { display: inline-block; width: .82em; height: .82em; margin: 0 -.005em 0 .007em; } /* gaps to B and W match the ~6px between W, L and S (B and W have side bearings of their own) */
+.big .huge .o img { width: 100%; height: 100%; object-fit: contain; border-radius: 50%; filter: drop-shadow(0 20px 30px #01390055); pointer-events: none; user-select: none; }
 .big .scrawl { position: absolute; font-size: 22px; text-align: left; transform: rotate(-6deg); }
 
 /* ── Footer ────────────────────────────────────────────────── */
@@ -308,12 +312,37 @@ body, .story, .cat, .how, .big, .foot, .hero .hill, .preloader {
 .modal {
   position: fixed; z-index: 121; left: 50%; top: 50%; width: min(860px, 94vw); max-height: 92vh; overflow: auto;
   transform: translate(-50%, -50%); background: #fffdf6; color: var(--forest); border-radius: 10px;
-  display: grid; grid-template-columns: 1fr 1.1fr; animation: pop .5s var(--wave);
+  display: grid; grid-template-columns: 1fr 1.1fr; animation: pop-in .6s var(--wave) both;
 }
-@keyframes pop { from { transform: translate(-50%, -46%) rotate(-3deg) scale(.9); opacity: 0; } }
+/* open: the card pops up like a sticker slapped on the table, then its contents follow */
+@keyframes pop-in {
+  0% { transform: translate(-50%, -38%) rotate(-5deg) scale(.72); opacity: 0; }
+  35% { opacity: 1; }
+  100% { transform: translate(-50%, -50%) rotate(0) scale(1); }
+}
+.modal .left > * { animation: art-in .8s var(--wave) .12s both; } /* scale/rotate props stack on top of the slow spin */
+@keyframes art-in { from { scale: .35; rotate: -70deg; opacity: 0; } }
+.modal .right > * { animation: rise .5s var(--wave) both; }
+.modal .right > :nth-child(1) { animation-delay: .14s; }
+.modal .right > :nth-child(2) { animation-delay: .19s; }
+.modal .right > :nth-child(3) { animation-delay: .24s; }
+.modal .right > :nth-child(4) { animation-delay: .29s; }
+.modal .right > :nth-child(5) { animation-delay: .34s; }
+.modal .right > :nth-child(n+6) { animation-delay: .39s; }
+@keyframes rise { from { transform: translateY(18px); opacity: 0; } }
+.modal .close { animation: close-in .5s var(--wave) .3s both; }
+@keyframes close-in { from { scale: 0; rotate: -90deg; } }
+/* close: drops away and tips over, while the backdrop fades */
+.modal.out { animation: pop-out .34s cubic-bezier(.55, 0, .8, .35) both; pointer-events: none; }
+@keyframes pop-out {
+  from { transform: translate(-50%, -50%) rotate(0) scale(1); opacity: 1; }
+  to { transform: translate(-50%, -42%) rotate(4deg) scale(.82); opacity: 0; }
+}
+.scrim.out { animation: fade-out .34s ease-in both; pointer-events: none; }
+@keyframes fade-out { to { opacity: 0; } }
 .modal .left { padding: 30px; display: grid; place-items: center; border-radius: 10px 0 0 10px; }
 .modal .left .food-svg { width: 100%; overflow: visible; }
-.modal .left.spin .food-svg { animation: slowspin 30s linear infinite; }
+.modal .left.spin .food-svg { animation: art-in .8s var(--wave) .12s both, slowspin 30s linear infinite; }
 @keyframes slowspin { to { transform: rotate(360deg); } }
 .modal .right { padding: 34px 30px 26px; display: flex; flex-direction: column; }
 .modal h3 { font-size: 58px; }
@@ -334,12 +363,25 @@ body, .story, .cat, .how, .big, .foot, .hero .hill, .preloader {
 .modal .foot-row { margin-top: auto; padding-top: 26px; display: flex; gap: 12px; align-items: center; }
 .modal .foot-row .pill { flex: 1; justify-content: center; }
 
+/* the bag keeps its side-panel shape but is pulled down from the top like a blind, with a kraft pull-tab on its edge */
 .drawer {
   position: fixed; z-index: 121; top: 0; right: 0; bottom: 0; width: min(500px, 100vw);
   background: var(--cream); color: var(--forest); display: flex; flex-direction: column;
-  animation: slide .55s var(--wave);
+  box-shadow: 0 30px 60px -20px #0008;
+  animation: pull-down .8s cubic-bezier(.2, 1.12, .32, 1) both;
 }
-@keyframes slide { from { transform: translateX(100%); } }
+@keyframes pull-down { from { transform: translateY(-100%); } }
+.drawer.out { animation: pull-up .55s cubic-bezier(.6, 0, .75, .25) both; pointer-events: none; }
+@keyframes pull-up { 0% { transform: translateY(0); } 22% { transform: translateY(24px); } 100% { transform: translateY(-100%); } }
+/* the "Your bag" tag hangs off the drawer's bottom edge: same distance, same curve, so they move as one */
+.bag-tag.pulled, .bag-tag.released { z-index: 122; pointer-events: none; }
+.bag-tag.pulled { animation: tag-down .8s cubic-bezier(.2, 1.12, .32, 1) both; }
+.bag-tag.released { animation: tag-up .55s cubic-bezier(.6, 0, .75, .25) both; }
+@keyframes tag-down { from { transform: translateY(0); } to { transform: translateY(100vh); } }
+@keyframes tag-up { 0% { transform: translateY(100vh); } 22% { transform: translateY(calc(100vh + 24px)); } 100% { transform: translateY(0); } }
+.drawer > header, .drawer > .body, .drawer > footer { animation: rise .5s var(--wave) .3s both; }
+.drawer > .body { animation-delay: .36s; }
+.drawer > footer { animation-delay: .42s; }
 .drawer header { padding: 28px 26px 18px; border-bottom: 2px dashed #01390033; }
 .drawer header h3 { font-size: 64px; }
 .drawer .body { flex: 1; overflow: auto; padding: 10px 26px 30px; }
@@ -431,7 +473,7 @@ body, .story, .cat, .how, .big, .foot, .hero .hill, .preloader {
 .hero .plate, .hero h1, .big .huge .o, .big .huge .l,
 .sticky-note, .story .kraft, .story .polaroid, .fave, .preloader { will-change: transform; }
 .cursor { will-change: transform; }
-@media (prefers-reduced-motion: reduce) { .fave, .modal .left.spin .food-svg { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .fave, .modal .left.spin .food-svg, .modal .left > *, .modal .right > *, .modal .close, .drawer > * { animation: none; } .drawer, .drawer.out, .bag-tag.pulled, .bag-tag.released { animation-duration: .01s; } .modal, .modal.out { animation-duration: .01s; } }
 
 .fine .credit { opacity: .6; font-size: 11px; }
 .fine .credit a { color: inherit; text-decoration: underline; }

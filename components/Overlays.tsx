@@ -14,14 +14,26 @@ function useEsc(fn: () => void, on: boolean) {
 }
 
 export function ItemModal() {
-  const { picking: item, pick, add, setOpen } = useCart();
+  const { picking, pick, add, setOpen } = useCart();
+  // keep the last dish on screen while the close animation plays, then unmount
+  const [item, setItem] = useState(picking);
+  const [closing, setClosing] = useState(false);
+  useEffect(() => {
+    if (picking) { setItem(picking); setClosing(false); return; }
+    setClosing(true);
+    const t = setTimeout(() => { setItem(null); setClosing(false); }, 380);
+    return () => clearTimeout(t);
+  }, [picking]);
   const cat = item && CATEGORIES.find((c) => c.id === item.category)!;
   const [addOns, setAddOns] = useState<AddOn[]>([]);
   const [option, setOption] = useState<AddOn | undefined>();
   const [qty, setQty] = useState(1);
 
-  useEffect(() => { setAddOns([]); setQty(1); setOption(cat?.options?.choices[0]); }, [item, cat]);
-  useEsc(() => pick(null), !!item);
+  useEffect(() => {
+    if (!picking) return; // don't reset choices mid-close
+    setAddOns([]); setQty(1); setOption(CATEGORIES.find((c) => c.id === picking.category)?.options?.choices[0]);
+  }, [picking]);
+  useEsc(() => pick(null), !!picking);
   if (!item || !cat) return null;
 
   const unit = item.price + (option?.price ?? 0) + addOns.reduce((s, a) => s + a.price, 0);
@@ -29,8 +41,8 @@ export function ItemModal() {
 
   return (
     <>
-      <div className="scrim" onClick={() => pick(null)} />
-      <div className="modal" role="dialog" aria-modal="true" aria-label={item.name} data-lenis-prevent>
+      <div className={`scrim${closing ? " out" : ""}`} onClick={() => pick(null)} />
+      <div className={`modal${closing ? " out" : ""}`} role="dialog" aria-modal="true" aria-label={item.name} data-lenis-prevent>
         <button className="close" onClick={() => pick(null)} aria-label="Close">✕</button>
         <div className={`left ${item.category === "salad" || item.category === "pasta" || item.art.includes("rice") ? "spin" : ""}`} style={{ background: cat.bg }}><FoodArt item={item} /></div>
         <div className="right">
@@ -94,7 +106,16 @@ export function CartDrawer() {
   useEsc(() => setOpen(false), open);
   useEffect(() => { if (open && status === "done") setStatus("idle"); }, [open]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  if (!open) return null;
+  // keep the sheet mounted while it pulls back up, then unmount
+  const [shown, setShown] = useState(open);
+  const [closing, setClosing] = useState(false);
+  useEffect(() => {
+    if (open) { setShown(true); setClosing(false); return; }
+    setClosing(true);
+    const t = setTimeout(() => { setShown(false); setClosing(false); }, 560);
+    return () => clearTimeout(t);
+  }, [open]);
+  if (!shown) return null;
 
   const valid = lines.length > 0 && f.name.trim() && f.phone.trim().length >= 7 && f.address.trim();
 
@@ -126,8 +147,8 @@ export function CartDrawer() {
 
   return (
     <>
-      <div className="scrim" onClick={() => setOpen(false)} />
-      <aside className="drawer" role="dialog" aria-modal="true" aria-label="Your bag">
+      <div className={`scrim${closing ? " out" : ""}`} onClick={() => setOpen(false)} />
+      <aside className={`drawer${closing ? " out" : ""}`} role="dialog" aria-modal="true" aria-label="Your bag">
         <button className="close" onClick={() => setOpen(false)} aria-label="Close">✕</button>
         <header><h3 className="display">Your bag</h3></header>
         <div className="body" data-lenis-prevent>
