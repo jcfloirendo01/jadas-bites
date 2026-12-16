@@ -484,7 +484,10 @@ body, .story, .cat, .how, .big, .foot, .hero .hill, .preloader {
 @media (max-width: 900px) {
   .story-grid, .foot-grid, .steps { grid-template-columns: 1fr; }
   .step:nth-child(n) { transform: none; }
-  .story .polaroid { display: none; }
+  .story .polaroid { left: auto !important; top: auto !important; right: 7vw; bottom: 5vh; width: 170px; padding: 9px 9px 34px; } /* pinned under the kraft card instead of hidden */
+  .story .polaroid .cap { font-size: 16px; bottom: 6px; }
+  .story .polaroid .tape { left: 24px; width: 70px; }
+  .steps { max-width: 560px; }
   .modal { grid-template-columns: 1fr; }
   .modal .left { padding: 20px 60px 0; }
   .modal h3 { font-size: 44px; }
@@ -499,15 +502,15 @@ body, .story, .cat, .how, .big, .foot, .hero .hill, .preloader {
   .hero .note { display: none; }
   .hero { padding-top: 14vh; }
   .hero h1 { font-size: 26vw; margin-top: 4vh; --arc-tilt: 5deg; }
-  .hero .plate { width: 92vw; bottom: -26vw; }
-  .story { margin-top: -22vh; border-radius: 50% 50% 0 0 / 12vh 12vh 0 0; padding-top: calc(22vh + 30vw + 6vh); }
+  :root { --plate-w: min(84vw, 46vh); } /* bowl sized to the screen; on tablets the height cap keeps it off the title */
+  .story { margin-top: -22vh; border-radius: 50% 50% 0 0 / 12vh 12vh 0 0; padding-top: calc(22vh + var(--plate-w) * .47 + 2vh); } /* clears the sunk half of the bowl, no dead gap */
   .cat-head h3 { font-size: 16.5vw; }
   .floaty.photo.wide { width: 84px; }
   .floaty.photo { width: 64px; }
   .bag-tag { right: 12px; width: 84px; font-size: 14px; padding: 22px 0 16px; }
   .cat { padding: 10vh 5vw 14vh; margin-top: -50px; border-radius: 50% 50% 0 0 / 50px 50px 0 0; }
   .grid { gap: 40px; }
-  .big .huge { font-size: 34vw; }
+  .big .huge { font-size: 29vw; } /* whole word fits with a margin, B and S no longer clipped */
 }
 
 /* ── Performance: keep animated pieces on their own compositor layers ── */
@@ -538,3 +541,45 @@ body, .story, .cat, .how, .big, .foot, .hero .hill, .preloader {
   100% { scale: 1; rotate: 360deg; translate: 0 0; } /* 360deg = 0deg, so it lands where it started */
 }
 @media (prefers-reduced-motion: reduce) { .logo:hover, .logo.boing { animation: none; } }
+
+/* Phones: placed last so these win over the base rules above */
+@media (max-width: 600px) {
+  .cat { padding-left: 6vw; padding-right: 6vw; }
+  .fave { top: -12px; right: 4px; width: 72px; height: 72px; } /* stays on screen next to a tilted full-width card */
+  .bag-tag { width: 68px; font-size: 12px; padding: 16px 0 12px; right: 10px; } /* covers less of the content under it */
+
+  /* hero: bring the bowl up under the title instead of leaving an empty band */
+  .hero { min-height: 86svh; }
+  /* ingredients re-placed for the shorter hero: clear of the title, around the bowl's rim */
+  .hero .floaty:has(img[src*="corn"]) { left: 3% !important; bottom: 26% !important; }
+  .hero .floaty:has(img[src*="mango"]) { right: 2% !important; bottom: 28% !important; }
+  .hero .floaty:has(img[src*="tomato"]) { left: 5% !important; bottom: 15% !important; }
+  .hero .floaty:has(img[src*="cucumber"]) { bottom: 14% !important; }
+
+  /* story: note, kraft card and photo stacked with even gaps, nothing overlapping */
+  .story { display: flex; flex-direction: column; padding-top: calc(22vh + var(--plate-w) * .47 - 3vh); padding-bottom: 7vh; }
+  .story-grid { gap: 56px; }
+  .story .polaroid { position: relative; order: 2; align-self: center; right: auto; bottom: auto; margin-top: 130px; rotate: -4deg; } /* room for its scroll drift (it rises 160px as you scroll) */
+
+  /* menu intro: both notes sit between the ribbon and the heading */
+  .menu-intro { padding-top: 31vh; }
+  .menu-intro .n1 { top: 15vh; }
+  .menu-intro .n2 { top: 22vh; }
+
+  /* how it works: room between the cards for the tape, a slight hand-placed tilt, tighter type */
+  .steps { gap: 54px; margin-top: 7vh; }
+  .step { padding: 30px 26px 30px; }
+  .step:nth-child(1) { rotate: -2deg; } .step:nth-child(2) { rotate: 1.5deg; } .step:nth-child(3) { rotate: -1deg; }
+  .step .num { font-size: 86px; }
+  .step h3 { font-size: 46px; }
+
+  /* big BOWLS: less empty space on top, the handwritten line under the button instead of under the footer */
+  .big { padding: 16vh 0 calc(120px + 7vh); }
+  .big .scrawl { position: static; display: block; width: max-content; margin: 22px auto 0; transform: rotate(-4deg); font-size: 20px; text-align: center; }
+}
+
+/* Tablets: footer heading across the top, the two lists side by side */
+@media (min-width: 601px) and (max-width: 900px) {
+  .foot-grid { grid-template-columns: 1fr 1fr; }
+  .foot-grid > :first-child { grid-column: 1 / -1; }
+}
