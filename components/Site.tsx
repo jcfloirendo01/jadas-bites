@@ -29,6 +29,17 @@ const LEAVES = [
 ];
 
 const split = (s: string) => s.split("").map((c, i) => (c === " " ? " " : <span className="ch" key={i}>{c}</span>));
+// masking tape: a flat strip + its peeled-back end; --peel (0 stuck … 1 peeled) is driven by scroll
+const Tape = ({ className = "" }: { className?: string }) => (
+  <div className={`tape ${className}`}><i className="flat" /><i className="flap" /></div>
+);
+// red pen strokes on the to-do note, drawn in on scroll
+const Tick = () => (
+  <svg className="tick" viewBox="0 0 24 24" aria-hidden="true"><path pathLength={1} d="M3 12.5C5.5 14.5 7.5 17 9 19.5 12.5 12 16.5 6.5 22 2.5" /></svg>
+);
+const Strike = () => (
+  <svg className="strike" viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true"><path pathLength={1} d="M1 6.5C25 4 50 7 74 4.5S93 5 99 3.5" /></svg>
+);
 // hero title on an arc: --u runs -1 (first letter) → 1 (last), the CSS turns it into drop + tilt
 const arc = (s: string) =>
   s.split("").map((c, i) => (c === " " ? " " : (
@@ -114,14 +125,33 @@ function Page() {
       // story
       gsap.from(".sticky-note", { y: 200, rotate: -25, ease: "none", scrollTrigger: { trigger: ".story", start: "top bottom", end: "center center", scrub: true } });
       gsap.from(".story .kraft", { y: 260, rotate: 8, ease: "none", scrollTrigger: { trigger: ".story", start: "top bottom", end: "center center", scrub: true } });
-      gsap.utils.toArray<HTMLElement>(".polaroid").forEach((el, i) => {
-        gsap.fromTo(el, { y: 80, rotate: i ? 14 : -14 }, { y: -80, rotate: i ? 6 : -9, ease: "none", scrollTrigger: { trigger: ".story", start: "top bottom", end: "bottom top", scrub: true } });
+      // "lunch, sorted." photo flutters in like a sheet of paper hanging from its tape, then settles
+      gsap.fromTo(".story .polaroid", { y: 80 }, { y: -80, ease: "none", scrollTrigger: { trigger: ".story", start: "top bottom", end: "bottom top", scrub: true } });
+      gsap.fromTo(".story .polaroid",
+        { rotate: -26, rotateX: 62, rotateY: -28, transformPerspective: 900, transformOrigin: "35% 0%" },
+        { keyframes: [
+            { rotate: -4, rotateX: -16, rotateY: 14 },
+            { rotate: -13, rotateX: 9, rotateY: -7 },
+            { rotate: -8, rotateX: -4, rotateY: 3 },
+            { rotate: -9, rotateX: 0, rotateY: 0 },
+          ], ease: "none", scrollTrigger: { trigger: ".story", start: "top bottom", end: "center center", scrub: 0.8 } });
+      // sheen sweeps across the photo as it turns
+      gsap.fromTo(".story .polaroid", { "--sheen": "-60%" }, { "--sheen": "160%", ease: "none", scrollTrigger: { trigger: ".story", start: "top bottom", end: "center center", scrub: 0.8 } });
+
+      // to-do note: red ticks, then the strike-throughs, get drawn in as you scroll
+      const pen = gsap.timeline({ scrollTrigger: { trigger: ".sticky-note", start: "top 85%", end: "top 30%", scrub: 0.6 } });
+      gsap.utils.toArray<HTMLElement>(".sticky-note li.done").forEach((li) => {
+        pen.fromTo(li.querySelector(".tick path"), { strokeDashoffset: 1 }, { strokeDashoffset: 0, duration: 0.5, ease: "power1.inOut" })
+           .fromTo(li.querySelector(".strike path"), { strokeDashoffset: 1 }, { strokeDashoffset: 0, duration: 0.8, ease: "power1.inOut" }, "-=0.1");
+      });
+
+      // every tape starts peeled back and presses flat as its card scrolls into place (Sweet Tape-style)
+      gsap.utils.toArray<HTMLElement>(".tape").forEach((t, i) => {
+        gsap.fromTo(t, { "--peel": 1 }, { "--peel": 0, ease: "back.out(1.3)", scrollTrigger: {
+          trigger: t.parentElement, start: `top ${100 - (i % 2) * 5}%`, end: "top 25%", scrub: 0.6 } });
       });
       gsap.from(".story .kraft .word", { opacity: 0.12, stagger: 0.1, ease: "none", scrollTrigger: { trigger: ".story .kraft", start: "top 75%", end: "bottom 45%", scrub: true } });
 
-      // ribbon follows the scroll
-      gsap.fromTo(".ribbon textPath", { attr: { startOffset: 0 } }, { attr: { startOffset: -1500 }, ease: "none", scrollTrigger: { trigger: ".ribbon", start: "top bottom", end: "bottom top", scrub: true } });
-      gsap.to(".ribbon .badge", { rotate: 350, ease: "none", scrollTrigger: { trigger: ".ribbon", start: "top bottom", end: "bottom top", scrub: true } });
 
       // menu
       gsap.from(".menu-intro h2 .ch", { yPercent: 100, rotate: () => gsap.utils.random(-15, 15), stagger: 0.03, duration: 0.8, ease: "back.out(1.7)", scrollTrigger: { trigger: ".menu-intro", start: "top 70%" } });
@@ -199,10 +229,26 @@ function Page() {
     };
     const releaseAll = () => bent.forEach(release);
     window.addEventListener("mousemove", bulge);
+
+    // ribbon marquee: words drift right → left forever, and race while you scroll (eases back after)
+    const rText = document.querySelector<SVGTextElement>(".ribbon text");
+    const rPath = document.querySelector<SVGTextPathElement>(".ribbon textPath");
+    let repLen = 0, rOff = 0, rSpeed = 0;
+    const measure = () => { repLen = rText?.getSubStringLength(0, RIBBON_WORDS.length) ?? 0; };
+    measure(); document.fonts?.ready.then(measure);
+    const ribbonTick = (_t: number, dt: number) => {
+      if (!rPath || !repLen) return;
+      const target = 80 + Math.min(Math.abs(lenis.velocity) * 30, 1400); // svg units per second
+      rSpeed += (target - rSpeed) * 0.08;
+      rOff -= (rSpeed * dt) / 1000;
+      if (rOff <= -repLen) rOff += repLen; // seamless: one phrase-cycle later it looks identical
+      rPath.setAttribute("startOffset", rOff.toFixed(1));
+    };
+    gsap.ticker.add(ribbonTick);
     document.documentElement.addEventListener("mouseleave", releaseAll);
 
     return () => {
-      ctx.revert(); gsap.ticker.remove(tick); lenis.destroy();
+      ctx.revert(); gsap.ticker.remove(tick); gsap.ticker.remove(ribbonTick); lenis.destroy();
       window.removeEventListener("mousemove", move); window.removeEventListener("mousemove", bulge);
       window.removeEventListener("mousedown", down); window.removeEventListener("mouseup", up);
       document.documentElement.removeEventListener("mouseleave", out);
@@ -305,23 +351,24 @@ function Page() {
       {/* STORY */}
       <section className="story" id="story">
         <div className="polaroid" style={{ left: "6%", top: "34vh" }}>
-          <div className="tape" />
+          <i className="sheen" />
+          <Tape />
           <div className="ph"><FoodArt item={MENU.find((m) => m.id === "sriracha-wrap")!} /></div>
           <div className="cap hand">lunch, sorted.</div>
         </div>
         <div className="story-grid">
           <div className="sticky-note">
-            <div className="tape" />
+            <Tape />
             <h3>To-do today</h3>
             <ul>
-              <li className="done"><i className="box" /><span>skip the drive-thru</span></li>
-              <li className="done"><i className="box" /><span>drink 2L of water</span></li>
+              <li className="done"><i className="box"><Tick /></i><span>skip the drive-thru<Strike /></span></li>
+              <li className="done"><i className="box"><Tick /></i><span>drink 2L of water<Strike /></span></li>
               <li><i className="box" /><span>hit my protein goal</span></li>
               <li><i className="box" /><span>order Jada&apos;s Bites</span></li>
             </ul>
           </div>
           <div className="kraft">
-            <div className="tape" /><div className="tape l" />
+            <Tape /><Tape className="l" />
             <p className="display">
               {"Desk lunches, gym days, rainy-day cravings, cheat-day regrets. We'll always toss it fresh for you."
                 .split(" ").map((w, i) => <span className="word" key={i}>{w} </span>)}
@@ -335,8 +382,8 @@ function Page() {
 
       {/* MENU */}
       <section className="menu-intro" id="menu">
-        <span className="hand" style={{ left: "10%", top: "18vh" }}>made to order ✿</span>
-        <span className="hand" style={{ right: "10%", top: "22vh", transform: "rotate(7deg)" }}>tap a dish to customize →</span>
+        <span className="hand n1">made to order ✿</span>
+        <span className="hand n2">tap a dish to customize →</span>
         <h2 className="display" style={{ overflow: "hidden" }}>{split("Pick your")}<br />{split("greens")}</h2>
         <p>Five ways to eat your greens. Every bowl, wrap and sando is made fresh to order with crisp lettuce and our house dressings.</p>
       </section>
@@ -372,7 +419,7 @@ function Page() {
             ["Munch", "We toss it fresh and bring it to your door. You just eat your greens."],
           ].map(([t, d], i) => (
             <div className="step kraft" key={t}>
-              <div className="tape" />
+              <Tape />
               <div className="num">0{i + 1}</div>
               <h3>{t}</h3>
               <p>{d}</p>
@@ -404,7 +451,7 @@ function Card({ item, i, bg }: { item: MenuItem; i: number; bg: string }) {
   const tilt = [-2.2, 1.6, -1, 2.4, -1.8, 1.2][i % 6];
   return (
     <article className="card" style={{ ["--tilt" as string]: `${tilt}deg`, ["--tape-r" as string]: `${-tilt * 1.5}deg` }} onClick={() => pick(item)}>
-      <div className="tape" />
+      <Tape />
       {item.bestseller && <div className="fave">Fan<br />fave ★</div>}
       <div className="art" style={{ background: `radial-gradient(circle at 50% 55%, ${bg}55 0 60%, transparent 61%)` }}><FoodArt item={item} /></div>
       <h4>{item.name}</h4>
@@ -451,18 +498,29 @@ function Dock({ go }: { go: (id: string) => (e: React.MouseEvent) => void }) {
   );
 }
 
+const RIBBON_WORDS = "No sad salads ✦ Eat your greens ✦ Tossed to order ✦ Leaf it to us ✦ ";
 function Ribbon() {
-  const words = "No sad salads ✦ Eat your greens ✦ Tossed to order ✦ Leaf it to us ✦ ";
   const d = "M-300 190 C 0 40, 350 40, 650 170 S 1250 320, 1550 170 S 2000 60, 2200 150";
   return (
     <div className="ribbon" aria-hidden>
       <svg viewBox="0 0 1600 340" preserveAspectRatio="none">
-        <defs><path id="wave" d={d} /></defs>
+        <defs>
+          <path id="wave" d={d} />
+          {/* fills fade out at their far edge so they melt into the textured sections instead of leaving a straight seam */}
+          <linearGradient id="rib-up" gradientUnits="userSpaceOnUse" x1="0" y1="-20" x2="0" y2="110">
+            <stop offset="0" stopColor="#013900" stopOpacity="0" /><stop offset="1" stopColor="#013900" />
+          </linearGradient>
+          <linearGradient id="rib-down" gradientUnits="userSpaceOnUse" x1="0" y1="210" x2="0" y2="340">
+            <stop offset="0" stopColor="#b6fe00" /><stop offset="1" stopColor="#b6fe00" stopOpacity="0" />
+          </linearGradient>
+        </defs>
+        {/* the sections meet along the ribbon's curve: forest above it, lime below it (no flat seam showing) */}
+        <path d={`${d} L2200 -20 L-300 -20 Z`} fill="url(#rib-up)" />
+        <path d={`${d} L2200 340 L-300 340 Z`} fill="url(#rib-down)" />
         <path d={d} stroke="#013900" strokeWidth="150" fill="none" />
         <path d={d} stroke="#b6fe00" strokeWidth="136" fill="none" />
-        <text dy="30"><textPath href="#wave" startOffset="0">{words.repeat(3)}</textPath></text>
+        <text dy="30"><textPath href="#wave" startOffset="0">{RIBBON_WORDS.repeat(5)}</textPath></text>
       </svg>
-      <img className="badge" src="/assets/logo-circle.png" alt="" />
     </div>
   );
 }

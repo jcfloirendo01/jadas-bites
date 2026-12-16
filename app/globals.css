@@ -14,7 +14,14 @@
 }
 
 * { box-sizing: border-box; margin: 0; padding: 0; }
-html { -webkit-text-size-adjust: 100%; overflow-x: clip; }
+/* scrollbar space is always reserved (even while the intro locks scrolling), so the page never shifts when it unlocks */
+html { -webkit-text-size-adjust: 100%; overflow-x: clip; scrollbar-gutter: stable; }
+/* branded scrollbar: forest track, lime pill thumb */
+::-webkit-scrollbar { width: 12px; height: 12px; }
+::-webkit-scrollbar-track, ::-webkit-scrollbar-corner { background: var(--forest); }
+::-webkit-scrollbar-thumb { background: var(--lime); border: 3px solid var(--forest); background-clip: padding-box; border-radius: 999px; }
+::-webkit-scrollbar-thumb:hover { border-width: 2px; }
+@supports not selector(::-webkit-scrollbar) { html { scrollbar-color: var(--lime) var(--forest); } }
 html.lenis, html.lenis body { height: auto; }
 .lenis.lenis-smooth { scroll-behavior: auto !important; }
 .lenis.lenis-stopped { overflow: hidden; }
@@ -145,17 +152,35 @@ body, .story, .cat, .how, .big, .foot, .hero .hill, .preloader {
 .sticky-note h3 { font-family: var(--f-display); font-size: 40px; font-weight: 900; text-transform: uppercase; margin-bottom: 10px; }
 .sticky-note li { list-style: none; font-family: var(--f-hand); font-size: 21px; padding: 7px 0; border-bottom: 1px solid #c9a80055; display: flex; gap: 10px; align-items: center; }
 .sticky-note li .box { width: 16px; height: 16px; border: 2px solid #2b2400; border-radius: 3px; flex: none; position: relative; }
-.sticky-note li.done .box::after { content: "✓"; position: absolute; left: 1px; top: -9px; font-size: 22px; color: #d23b1c; font-weight: 700; }
-.sticky-note li.done span { text-decoration: line-through; text-decoration-color: #d23b1c; }
-.tape {
-  position: absolute; width: 120px; height: 34px; background: #f3e8c9cc; box-shadow: 0 2px 4px #0002;
-  clip-path: polygon(3% 0, 97% 4%, 100% 30%, 96% 55%, 100% 100%, 2% 96%, 0 60%, 4% 35%);
-}
+/* red pen: tick + strike-through, drawn by scroll (stroke-dashoffset 1 → 0) */
+.sticky-note li span { position: relative; }
+.sticky-note .tick { position: absolute; left: -3px; top: -11px; width: 26px; height: 26px; overflow: visible; }
+.sticky-note .strike { position: absolute; left: -4%; top: 50%; width: 108%; height: 10px; margin-top: -4px; overflow: visible; }
+.sticky-note .tick path, .sticky-note .strike path { fill: none; stroke: #d23b1c; stroke-linecap: round; stroke-linejoin: round;
+  stroke-dasharray: 1; stroke-dashoffset: 1; }
+.sticky-note .tick path { stroke-width: 3.4; }
+.sticky-note .strike path { stroke-width: 2.6; }
+/* masking tape = flat strip + its peeled-back end. --peel: 0 stuck flat … 1 end lifted and folded back */
+.tape { position: absolute; width: 120px; height: 34px; --peel: 0; filter: drop-shadow(0 2px 2px #0002); }
+.tape > i { position: absolute; top: 0; bottom: 0; }
+.tape .flat { left: 0; width: calc(100% - max(0, var(--peel)) * 45%); background: #f3e8c9cc;
+  clip-path: polygon(3% 0, 100% 3%, 100% 97%, 2% 96%, 0 60%, 4% 35%); }
+.tape .flap { right: calc(var(--peel) * 45%); width: calc(var(--peel) * 45%);
+  /* the tape's underside: paler, shaded darker toward the fold where it curls */
+  background: linear-gradient(to left, #d9c89c 0%, #fbf3dc 30%, #fffaf0 70%, #efe2bd 100%);
+  clip-path: polygon(0 4%, 100% 0, 100% 100%, 4% 96%, 0 62%, 5% 38%);
+  transform-origin: 100% 50%; transform: translateY(calc(var(--peel) * -3px)) rotate(calc(var(--peel) * -3deg));
+  filter: drop-shadow(-2px 4px 3px #0004); opacity: min(1, calc(var(--peel) * 6)); }
 .sticky-note .tape { top: -16px; left: 50%; transform: translateX(-50%) rotate(3deg); }
+/* kraft card stock: long paper fibres + dark grit + pale recycled flecks + a soft blotchy tone, edges a touch darker */
 .kraft {
   position: relative; background-color: var(--kraft); color: var(--kraft-ink);
-  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='300' height='300'><filter id='k'><feTurbulence type='fractalNoise' baseFrequency='.75' numOctaves='3'/><feColorMatrix values='0 0 0 0 .35  0 0 0 0 .2  0 0 0 0 .05  0 0 0 .35 0'/></filter><rect width='100%' height='100%' filter='url(%23k)'/></svg>");
-  box-shadow: 0 24px 40px #0007;
+  background-image:
+    url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='260' height='260'><filter id='f'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' seed='3'/><feColorMatrix values='0 0 0 0 1  0 0 0 0 .95  0 0 0 0 .8  0 0 0 9 -6.2'/></filter><rect width='100%' height='100%' filter='url(%23f)'/></svg>"),
+    url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='300' height='300'><filter id='g'><feTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='3' seed='8'/><feColorMatrix values='0 0 0 0 .3  0 0 0 0 .16  0 0 0 0 .03  0 0 0 1.4 -.55'/></filter><rect width='100%' height='100%' filter='url(%23g)'/></svg>"),
+    url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='400' height='400'><filter id='h'><feTurbulence type='fractalNoise' baseFrequency='.006 .45' numOctaves='3' seed='5'/><feColorMatrix values='0 0 0 0 .36  0 0 0 0 .2  0 0 0 0 .05  0 0 0 .9 -.25'/></filter><rect width='100%' height='100%' filter='url(%23h)'/></svg>"),
+    url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='600' height='600'><filter id='b'><feTurbulence type='fractalNoise' baseFrequency='.008' numOctaves='2' seed='11'/><feColorMatrix values='0 0 0 0 .45  0 0 0 0 .26  0 0 0 0 .08  0 0 0 .7 -.2'/></filter><rect width='100%' height='100%' filter='url(%23b)'/></svg>");
+  box-shadow: 0 24px 40px #0007, inset 0 0 0 1px #8a5a2433, inset 0 0 50px #6b3d0540;
 }
 .story .kraft { padding: 7vw 5vw; transform: rotate(1.5deg); }
 .story .kraft p { font-size: clamp(40px, 5.4vw, 96px); }
@@ -163,23 +188,34 @@ body, .story, .cat, .how, .big, .foot, .hero .hill, .preloader {
 .story .kraft .tape.l { left: 8%; right: auto; transform: rotate(8deg); }
 .story .sig { margin-top: 22px; font-size: 24px; color: var(--forest); }
 .story .polaroid {
-  position: absolute; background: #fff; padding: 12px 12px 42px; box-shadow: 0 16px 30px #0007; width: 220px;
+  position: absolute; background: #fff; padding: 12px 12px 42px; box-shadow: 0 16px 30px #0007; width: 220px; --sheen: -60%;
 }
+/* light glinting across the photo paper as it flutters in */
+.story .polaroid .sheen { position: absolute; inset: 0; z-index: 2; pointer-events: none; mix-blend-mode: soft-light;
+  background: linear-gradient(115deg, transparent calc(var(--sheen) - 25%), #ffffffcc var(--sheen), transparent calc(var(--sheen) + 25%)); }
 .story .polaroid .cap { position: absolute; bottom: 8px; left: 0; right: 0; text-align: center; font-size: 19px; color: #333; }
-.story .polaroid .tape { top: -14px; left: 40px; width: 90px; transform: rotate(-12deg); }
+.story .polaroid .tape { z-index: 3; top: -14px; left: 40px; width: 90px; transform: rotate(-12deg); }
 .story .polaroid .ph { aspect-ratio: 1; background: var(--lime); display: grid; place-items: center; padding: 10px; }
 
 /* ── Wavy ribbon ───────────────────────────────────────────── */
-.ribbon { position: relative; z-index: 5; margin: -22vh 0 -14vh; pointer-events: none; }
+.ribbon { position: relative; z-index: 5; margin: calc(-21.25vw * .5) 0 -14vh; pointer-events: none; } /* svg is 21.25vw tall: the story ends at its middle on every screen */
 .ribbon svg { width: 100%; height: auto; display: block; overflow: visible; }
 .ribbon text { font-family: var(--f-display); font-weight: 900; font-size: 88px; text-transform: uppercase; fill: var(--forest); letter-spacing: 1px; }
-.ribbon .badge { position: absolute; left: 50%; top: 50%; width: 120px; transform: translate(-50%, -50%) rotate(-10deg); filter: drop-shadow(0 6px 10px #0004); }
+
 
 /* ── Menu ──────────────────────────────────────────────────── */
 .menu-intro { padding: 26vh 5vw 8vh; text-align: center; position: relative; }
 .menu-intro h2 { font-size: clamp(80px, 15vw, 260px); }
 .menu-intro p { max-width: 520px; margin: 18px auto 0; font-size: 18px; font-weight: 500; }
-.menu-intro .hand { position: absolute; font-size: 24px; transform: rotate(-8deg); }
+.menu-intro .hand { position: absolute; font-size: 24px; transform: rotate(-8deg); white-space: nowrap; }
+.menu-intro .n1 { left: 10%; top: 18vh; }
+.menu-intro .n2 { right: 10%; top: 22vh; transform: rotate(7deg); }
+/* phones: too narrow for side by side, so stack them above the heading */
+@media (max-width: 600px) {
+  .menu-intro .hand { font-size: 19px; }
+  .menu-intro .n1 { left: 7%; top: 12vh; }
+  .menu-intro .n2 { right: 7%; top: 19.5vh; }
+}
 
 .cat { position: relative; padding: calc(14vh + 60px) 4vw 18vh; border-radius: 60% 60% 0 0 / 120px 120px 0 0; margin-top: -120px; }
 .cat-head { display: grid; grid-template-columns: 1fr auto; align-items: end; gap: 20px; max-width: 1360px; margin: 0 auto 7vh; }
@@ -392,7 +428,7 @@ body, .story, .cat, .how, .big, .foot, .hero .hill, .preloader {
 }
 
 /* ── Performance: keep animated pieces on their own compositor layers ── */
-.hero .plate, .hero h1, .ribbon .badge, .big .huge .o, .big .huge .l,
+.hero .plate, .hero h1, .big .huge .o, .big .huge .l,
 .sticky-note, .story .kraft, .story .polaroid, .fave, .preloader { will-change: transform; }
 .cursor { will-change: transform; }
 @media (prefers-reduced-motion: reduce) { .fave, .modal .left.spin .food-svg { animation: none; } }
