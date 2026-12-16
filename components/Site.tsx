@@ -143,15 +143,38 @@ function Page() {
       gsap.fromTo(".big .huge .o", { rotate: -200, scale: 0.4 }, { rotate: 120, scale: 1, ease: "none", scrollTrigger: { trigger: ".big", start: "top bottom", end: "bottom top", scrub: true } });
     }, root);
 
-    // custom cursor
+    // custom cursor: a kraft-paper arrow sticker; swings with movement, grows over things you can click,
+    // turns into a takeaway bag over the bag buttons and a fork over the food cards
     const cur = document.querySelector<HTMLElement>(".cursor");
-    const xTo = cur && gsap.quickTo(cur, "x", { duration: 0.25, ease: "power3" });
-    const yTo = cur && gsap.quickTo(cur, "y", { duration: 0.25, ease: "power3" });
+    const arrowEl = cur?.querySelector<HTMLElement>(".c-body");
+    const xTo = cur && gsap.quickTo(cur, "x", { duration: 0.12, ease: "power3" });
+    const yTo = cur && gsap.quickTo(cur, "y", { duration: 0.12, ease: "power3" });
+    const swing = arrowEl && gsap.quickTo(arrowEl, "rotate", { duration: 0.6, ease: "elastic.out(1, 0.4)" });
+    let lastX = 0, settle: gsap.core.Tween | undefined;
     const move = (e: MouseEvent) => {
       xTo?.(e.clientX); yTo?.(e.clientY);
-      cur?.classList.toggle("big", !!(e.target as HTMLElement).closest("button, a, .card"));
+      swing?.(gsap.utils.clamp(-40, 40, (e.clientX - lastX) * 2.5)); lastX = e.clientX;
+      settle?.kill(); settle = gsap.delayedCall(0.08, () => swing?.(0));
+      cur?.classList.remove("out");
+      mode(e.target as HTMLElement);
     };
+    const mode = (t: HTMLElement | null) => {
+      if (!t) return;
+      cur?.classList.toggle("text", !!t.closest("input, textarea, select, [contenteditable]"));
+      const bag = !!t.closest(".bag-tag, .dock .order");
+      const fork = !bag && !!t.closest(".card");
+      cur?.classList.toggle("bag", bag);
+      cur?.classList.toggle("fork", fork);
+      cur?.classList.toggle("link", !bag && !fork && !!t.closest("button, a, label"));
+    };
+    const down = () => cur?.classList.add("down");
+    // a click often opens/closes a popup under a still mouse: re-check what's under the pointer
+    const up = (e: MouseEvent) => { cur?.classList.remove("down"); setTimeout(() => mode(document.elementFromPoint(e.clientX, e.clientY) as HTMLElement), 60); };
+    const out = () => cur?.classList.add("out");
     window.addEventListener("mousemove", move);
+    window.addEventListener("mousedown", down);
+    window.addEventListener("mouseup", up);
+    document.documentElement.addEventListener("mouseleave", out);
 
     // hero title "magnetic bulge": letters near the cursor lift, grow and tilt away from it, then spring back
     const heroH1 = document.querySelector<HTMLElement>(".hero h1");
@@ -164,7 +187,8 @@ function Page() {
       const em = parseFloat(getComputedStyle(heroH1).fontSize);
       const R = em * 1.1; // reach: the letter under the cursor + about one neighbour each side
       glyphs.forEach((g) => {
-        const b = (g.parentElement as HTMLElement).getBoundingClientRect(); // measure the un-bulged letter
+        if (!g.parentElement) return; // letter was re-rendered away (e.g. hot reload)
+        const b = g.parentElement.getBoundingClientRect(); // measure the un-bulged letter
         const dx = b.left + b.width / 2 - e.clientX, dy = b.top + b.height / 2 - e.clientY;
         const f = Math.max(0, 1 - (dx * dx + dy * dy) / (R * R)) ** 2;
         if (f > 0.01) {
@@ -180,6 +204,8 @@ function Page() {
     return () => {
       ctx.revert(); gsap.ticker.remove(tick); lenis.destroy();
       window.removeEventListener("mousemove", move); window.removeEventListener("mousemove", bulge);
+      window.removeEventListener("mousedown", down); window.removeEventListener("mouseup", up);
+      document.documentElement.removeEventListener("mouseleave", out);
       document.documentElement.removeEventListener("mouseleave", releaseAll);
     };
   }, []);
@@ -194,7 +220,38 @@ function Page() {
 
   return (
     <div ref={root}>
-      <div className="cursor" />
+      <div className="cursor out" aria-hidden="true">
+       <div className="c-body">
+        {/* kraft-paper arrow sticker; its tip (6,5) is the hotspot */}
+        <svg className="c-arrow" viewBox="0 0 44 48" width="44" height="48">
+          <defs>
+            <filter id="c-grain" x="0" y="0" width="100%" height="100%">
+              <feTurbulence type="fractalNoise" baseFrequency="1.1" numOctaves="2" result="n" />
+              <feColorMatrix in="n" values="0 0 0 0 .35  0 0 0 0 .2  0 0 0 0 .05  0 0 0 .55 0" result="c" />
+              <feComposite in="c" in2="SourceGraphic" operator="in" result="g" />
+              <feMerge><feMergeNode in="SourceGraphic" /><feMergeNode in="g" /></feMerge>
+            </filter>
+          </defs>
+          <path d="M6 5 7 37 15 30 21 43 28 40 22 27 34 26Z" fill="none" stroke="#013900" strokeWidth="9" strokeLinejoin="round" />
+          <path d="M6 5 7 37 15 30 21 43 28 40 22 27 34 26Z" fill="none" stroke="#fbf6e8" strokeWidth="6" strokeLinejoin="round" />
+          <path d="M6 5 7 37 15 30 21 43 28 40 22 27 34 26Z" fill="#c4955a" filter="url(#c-grain)" />
+          <path d="M10 13 10.5 27" stroke="#fff" strokeOpacity=".45" strokeWidth="2" strokeLinecap="round" />
+        </svg>
+        {/* takeaway paper bag, centred on the pointer */}
+        <svg className="c-bag" viewBox="0 0 44 48" width="44" height="48">
+          <path d="M16 15Q16 6 22 6 28 6 28 15" fill="none" stroke="#013900" strokeWidth="3.2" strokeLinecap="round" />
+          <path d="M9 14H35L37.5 42Q37.5 44.5 35 44.5H9Q6.5 44.5 6.5 42Z" fill="#c4955a" filter="url(#c-grain)" stroke="#013900" strokeWidth="2.2" strokeLinejoin="round" />
+          <path d="M9.5 19.5H34.5" stroke="#6b3d05" strokeOpacity=".5" strokeWidth="1.4" />
+          <circle cx="22" cy="31" r="6" fill="#b6fe00" stroke="#013900" strokeWidth="1.8" />
+          <path d="M19 33C19 29 22 27.5 25 28 25 32 22 34 19 33ZM19 33 22.5 29.8" fill="#013900" stroke="#013900" strokeWidth=".8" strokeLinecap="round" />
+        </svg>
+        {/* fork; the middle tine's tip (20,3) is the hotspot */}
+        <svg className="c-fork" viewBox="0 0 40 48" width="40" height="48">
+          <path d="M11 3H14V15H18.5V3H21.5V15H26V3H29V17Q29 25 23 26V43Q20 47 17 43V26Q11 25 11 17Z" fill="#fbf6e8" stroke="#013900" strokeWidth="2" strokeLinejoin="round" />
+          <path d="M19.2 29V40" stroke="#c4955a" strokeWidth="1.6" strokeLinecap="round" />
+        </svg>
+       </div>
+      </div>
 
       <div className="preloader">
         <div>

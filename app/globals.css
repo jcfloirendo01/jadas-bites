@@ -336,9 +336,30 @@ body, .story, .cat, .how, .big, .foot, .hero .hill, .preloader {
 .success p { margin: 14px 0 24px; line-height: 1.5; }
 
 /* ── Cursor ────────────────────────────────────────────────── */
-.cursor { position: fixed; top: 0; left: 0; z-index: 300; pointer-events: none; width: 16px; height: 16px; margin: -8px 0 0 -8px; border-radius: 50%; background: var(--forest); border: 2px solid var(--lime); transition: scale .3s var(--wave); }
-.cursor.big { scale: 3.5; background: #b6fe0033; border-width: 1px; }
-@media (hover: none) { .cursor { display: none; } }
+/* kraft-paper arrow sticker; the arrow tip (6,5 in the svg) sits on the pointer */
+.cursor { position: fixed; top: 0; left: 0; z-index: 300; pointer-events: none; width: 0; height: 0; transition: opacity .2s; }
+.cursor .c-body { position: absolute; left: 0; top: 0; transform-origin: 0 0; } /* rotates around the pointer */
+.cursor svg { position: absolute; overflow: visible; filter: drop-shadow(0 4px 4px #0005);
+  transition: scale .35s var(--wave), rotate .35s var(--wave), translate .18s ease-out, opacity .15s; }
+.cursor .c-arrow { left: -6px; top: -5px; transform-origin: 6px 5px; }
+.cursor .c-bag { left: -22px; top: -26px; transform-origin: 22px 26px; scale: 0; opacity: 0; }
+.cursor .c-fork { left: -20px; top: -3px; transform-origin: 20px 3px; rotate: -32deg; scale: 0; opacity: 0; }
+.cursor.link .c-arrow { scale: 1.2; }
+.cursor.down .c-arrow { scale: .82; }
+.cursor.link.down .c-arrow { scale: 1; }
+/* bag buttons: arrow swaps for a paper bag that bounces on click */
+.cursor.bag .c-arrow, .cursor.fork .c-arrow { scale: 0; opacity: 0; }
+.cursor.bag .c-bag { scale: 1.15; opacity: 1; rotate: -6deg; }
+.cursor.bag.down .c-bag { scale: .8; rotate: 8deg; }
+/* food cards: arrow swaps for a fork that stabs on click */
+.cursor.fork .c-fork { scale: 1.1; opacity: 1; }
+.cursor.fork.down .c-fork { scale: .95; translate: -5px -7px; }
+.cursor.out, .cursor.text { opacity: 0; }
+@media (hover: hover) and (pointer: fine) {
+  html, a, button, label, .card { cursor: none; }
+  input, textarea, select, [contenteditable] { cursor: auto; }
+}
+@media (hover: none), (pointer: coarse) { .cursor { display: none; } }
 
 /* ── Responsive ────────────────────────────────────────────── */
 @media (max-width: 900px) {
