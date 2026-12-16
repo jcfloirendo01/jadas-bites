@@ -47,7 +47,11 @@ const LEAVES = [
 ];
 
 // .ch takes the reveal animations, the inner .g takes the hover bulge, so they never fight
-const split = (s: string) => s.split("").map((c, i) => (c === " " ? " " : <span className="ch" key={i}><span className="g">{c}</span></span>));
+// each word is kept whole (letters are inline-blocks now, and the browser would otherwise break a word between any two)
+const split = (s: string) => s.split(" ").flatMap((w, wi) => [
+  wi ? " " : null,
+  <span className="w" key={wi}>{w.split("").map((c, i) => <span className="ch" key={i}><span className="g">{c}</span></span>)}</span>,
+]);
 // masking tape: a flat strip + its peeled-back end; --peel (0 stuck … 1 peeled) is driven by scroll
 const Tape = ({ className = "" }: { className?: string }) => (
   <div className={`tape ${className}`}><i className="flat" /><i className="flap" /></div>
@@ -178,14 +182,16 @@ function Page() {
         gsap.from(cat.querySelectorAll(".cat-head h3 .ch"), { yPercent: 100, opacity: 0, stagger: 0.03, duration: 0.7, ease: "back.out(2)", scrollTrigger: { trigger: cat, start: "top 70%" } });
         gsap.from(cat.querySelectorAll(".cat-head .hand"), { opacity: 0, x: -30, duration: 0.8, delay: 0.4, scrollTrigger: { trigger: cat, start: "top 70%" } });
       });
+      // cards wait hidden below their spot from the start (otherwise they show in place, vanish when the
+      // trigger fires and rise again: a "double" entrance). The CSS hover transition is off while they wait
+      // and fly in, so it can't chase the tween; it comes back once they land on their own tilt.
+      gsap.set(".card", { y: 120, opacity: 0, rotate: () => gsap.utils.random(-12, 12), transition: "none" });
       ScrollTrigger.batch(".card", {
         start: "top 90%",
-        // the card's CSS hover transition would chase every frame of this tween and then replay the rise
-        // after clearProps (a "double" entrance): switch it off while the card flies in, hand it back after
-        onEnter: (els) => {
-          gsap.set(els, { transition: "none" });
-          gsap.from(els, { y: 120, rotate: () => gsap.utils.random(-12, 12), opacity: 0, stagger: 0.09, duration: 1, ease: "back.out(1.4)", clearProps: "transform,opacity,transition" });
-        },
+        onEnter: (els) => gsap.to(els, {
+          y: 0, opacity: 1, rotate: (_i: number, el: HTMLElement) => parseFloat(getComputedStyle(el).getPropertyValue("--tilt")) || 0,
+          stagger: 0.09, duration: 1, ease: "back.out(1.4)", clearProps: "transform,opacity,transition",
+        }),
         once: true,
       });
 
