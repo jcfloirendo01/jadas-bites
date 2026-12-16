@@ -14,7 +14,14 @@
 }
 
 * { box-sizing: border-box; margin: 0; padding: 0; }
-html { -webkit-text-size-adjust: 100%; overflow-x: clip; }
+/* scrollbar space is always reserved (even while the intro locks scrolling), so the page never shifts when it unlocks */
+html { -webkit-text-size-adjust: 100%; overflow-x: clip; scrollbar-gutter: stable; }
+/* branded scrollbar: forest track, lime pill thumb */
+::-webkit-scrollbar { width: 12px; height: 12px; }
+::-webkit-scrollbar-track, ::-webkit-scrollbar-corner { background: var(--forest); }
+::-webkit-scrollbar-thumb { background: var(--lime); border: 3px solid var(--forest); background-clip: padding-box; border-radius: 999px; }
+::-webkit-scrollbar-thumb:hover { border-width: 2px; }
+@supports not selector(::-webkit-scrollbar) { html { scrollbar-color: var(--lime) var(--forest); } }
 html.lenis, html.lenis body { height: auto; }
 .lenis.lenis-smooth { scroll-behavior: auto !important; }
 .lenis.lenis-stopped { overflow: hidden; }
@@ -47,7 +54,7 @@ body, .story, .cat, .how, .big, .foot, .hero .hill, .preloader {
   position: fixed; inset: 0; z-index: 200; background-color: var(--lime);
   display: grid; place-items: center; text-align: center;
 }
-.preloader img { width: 140px; animation: bob 1s var(--wave) infinite alternate; }
+.preloader img { width: 140px; border-radius: 22%; animation: bob 1s var(--wave) infinite alternate; }
 .preloader .display { font-size: 28px; margin-top: 18px; }
 .preloader .count { font-size: 15vw; position: absolute; bottom: -2vw; right: 3vw; opacity: .12; }
 @keyframes bob { from { transform: translateY(0) rotate(-8deg); } to { transform: translateY(-18px) rotate(8deg); } }
@@ -99,7 +106,37 @@ body, .story, .cat, .how, .big, .foot, .hero .hill, .preloader {
   display: flex; align-items: center; justify-content: center; gap: 1.4vw;
   font-size: clamp(22px, 3vw, 44px);
 }
-.hero .lead img { width: min(clamp(80px, 9vw, 140px), 15vh); transform: rotate(-6deg); filter: drop-shadow(0 6px 0 #01390022); }
+.hero .lead .swap { display: inline-grid; white-space: nowrap; }
+.hero .lead .swap.l { justify-items: end; }
+.hero .lead .swap.r { justify-items: start; }
+.hero .lead .swap b { grid-area: 1 / 1; font-weight: inherit; visibility: hidden; }
+/* sticker slap: the new words land big and tilted, squash flat, then settle; the old ones peel off up and away (no fading) */
+.hero .lead .swap b.on { visibility: visible; transform-origin: 50% 70%; animation: slap .65s cubic-bezier(.2, .9, .3, 1.15) .3s both; /* starts only once the old word has gone */ }
+.hero .lead .swap b.off { visibility: visible; transform-origin: 100% 100%; animation: peel .3s cubic-bezier(.5, 0, .8, .4) both; }
+.hero .lead .swap.r b.on { animation-delay: .4s; } /* the second word lands a beat later */
+.hero .lead .swap.r b.off { animation-delay: .08s; transform-origin: 0 100%; }
+@keyframes slap {
+  0% { transform: scale(1.9) rotate(-14deg); opacity: 0; }
+  1% { opacity: 1; }
+  50% { transform: scale(.96, .8) rotate(3deg); }
+  72% { transform: scale(1.04, 1.07) rotate(-1.5deg); }
+  100% { transform: none; opacity: 1; }
+}
+@keyframes peel {
+  0% { transform: none; }
+  35% { transform: rotate(-7deg) skewX(-8deg) scale(1.03); }
+  99% { transform: translate(-25%, -150%) rotate(-38deg) scale(.6); visibility: visible; }
+  100% { transform: translate(-25%, -150%) rotate(-38deg) scale(.6); visibility: hidden; }
+}
+.hero .lead .swap.r b.off { animation-name: peel-r; }
+@keyframes peel-r {
+  0% { transform: none; }
+  35% { transform: rotate(7deg) skewX(8deg) scale(1.03); }
+  99% { transform: translate(25%, -150%) rotate(38deg) scale(.6); visibility: visible; }
+  100% { transform: translate(25%, -150%) rotate(38deg) scale(.6); visibility: hidden; }
+}
+@media (prefers-reduced-motion: reduce) { .hero .lead .swap b.on, .hero .lead .swap b.off { animation: none; } .hero .lead .swap b.off { visibility: hidden; } }
+.hero .lead img { width: min(clamp(80px, 9vw, 140px), 15vh); border-radius: 22%; transform: rotate(-6deg); filter: drop-shadow(0 6px 0 #01390022); }
 /* sized by width AND height, so on wide/short windows the title still ends above the green curve */
 .hero h1 { font-size: min(clamp(90px, 15.5vw, 300px), 23vh); margin-top: .9vw; } /* 23vh = biggest that still clears the bowl and the hill */
 .hero h1 .line { display: block; }
@@ -145,17 +182,35 @@ body, .story, .cat, .how, .big, .foot, .hero .hill, .preloader {
 .sticky-note h3 { font-family: var(--f-display); font-size: 40px; font-weight: 900; text-transform: uppercase; margin-bottom: 10px; }
 .sticky-note li { list-style: none; font-family: var(--f-hand); font-size: 21px; padding: 7px 0; border-bottom: 1px solid #c9a80055; display: flex; gap: 10px; align-items: center; }
 .sticky-note li .box { width: 16px; height: 16px; border: 2px solid #2b2400; border-radius: 3px; flex: none; position: relative; }
-.sticky-note li.done .box::after { content: "✓"; position: absolute; left: 1px; top: -9px; font-size: 22px; color: #d23b1c; font-weight: 700; }
-.sticky-note li.done span { text-decoration: line-through; text-decoration-color: #d23b1c; }
-.tape {
-  position: absolute; width: 120px; height: 34px; background: #f3e8c9cc; box-shadow: 0 2px 4px #0002;
-  clip-path: polygon(3% 0, 97% 4%, 100% 30%, 96% 55%, 100% 100%, 2% 96%, 0 60%, 4% 35%);
-}
+/* red pen: tick + strike-through, drawn by scroll (stroke-dashoffset 1 → 0) */
+.sticky-note li span { position: relative; }
+.sticky-note .tick { position: absolute; left: -3px; top: -11px; width: 26px; height: 26px; overflow: visible; }
+.sticky-note .strike { position: absolute; left: -4%; top: 50%; width: 108%; height: 10px; margin-top: -4px; overflow: visible; }
+.sticky-note .tick path, .sticky-note .strike path { fill: none; stroke: #d23b1c; stroke-linecap: round; stroke-linejoin: round;
+  stroke-dasharray: 1; stroke-dashoffset: 1; }
+.sticky-note .tick path { stroke-width: 3.4; }
+.sticky-note .strike path { stroke-width: 2.6; }
+/* masking tape = flat strip + its peeled-back end. --peel: 0 stuck flat … 1 end lifted and folded back */
+.tape { position: absolute; width: 120px; height: 34px; --peel: 0; filter: drop-shadow(0 2px 2px #0002); }
+.tape > i { position: absolute; top: 0; bottom: 0; }
+.tape .flat { left: 0; width: calc(100% - max(0, var(--peel)) * 45%); background: #f3e8c9cc;
+  clip-path: polygon(3% 0, 100% 3%, 100% 97%, 2% 96%, 0 60%, 4% 35%); }
+.tape .flap { right: calc(var(--peel) * 45%); width: calc(var(--peel) * 45%);
+  /* the tape's underside: paler, shaded darker toward the fold where it curls */
+  background: linear-gradient(to left, #d9c89c 0%, #fbf3dc 30%, #fffaf0 70%, #efe2bd 100%);
+  clip-path: polygon(0 4%, 100% 0, 100% 100%, 4% 96%, 0 62%, 5% 38%);
+  transform-origin: 100% 50%; transform: translateY(calc(var(--peel) * -3px)) rotate(calc(var(--peel) * -3deg));
+  filter: drop-shadow(-2px 4px 3px #0004); opacity: min(1, calc(var(--peel) * 6)); }
 .sticky-note .tape { top: -16px; left: 50%; transform: translateX(-50%) rotate(3deg); }
+/* kraft card stock: long paper fibres + dark grit + pale recycled flecks + a soft blotchy tone, edges a touch darker */
 .kraft {
   position: relative; background-color: var(--kraft); color: var(--kraft-ink);
-  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='300' height='300'><filter id='k'><feTurbulence type='fractalNoise' baseFrequency='.75' numOctaves='3'/><feColorMatrix values='0 0 0 0 .35  0 0 0 0 .2  0 0 0 0 .05  0 0 0 .35 0'/></filter><rect width='100%' height='100%' filter='url(%23k)'/></svg>");
-  box-shadow: 0 24px 40px #0007;
+  background-image:
+    url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='260' height='260'><filter id='f'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' seed='3'/><feColorMatrix values='0 0 0 0 1  0 0 0 0 .95  0 0 0 0 .8  0 0 0 9 -6.2'/></filter><rect width='100%' height='100%' filter='url(%23f)'/></svg>"),
+    url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='300' height='300'><filter id='g'><feTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='3' seed='8'/><feColorMatrix values='0 0 0 0 .3  0 0 0 0 .16  0 0 0 0 .03  0 0 0 1.4 -.55'/></filter><rect width='100%' height='100%' filter='url(%23g)'/></svg>"),
+    url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='400' height='400'><filter id='h'><feTurbulence type='fractalNoise' baseFrequency='.006 .45' numOctaves='3' seed='5'/><feColorMatrix values='0 0 0 0 .36  0 0 0 0 .2  0 0 0 0 .05  0 0 0 .9 -.25'/></filter><rect width='100%' height='100%' filter='url(%23h)'/></svg>"),
+    url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='600' height='600'><filter id='b'><feTurbulence type='fractalNoise' baseFrequency='.008' numOctaves='2' seed='11'/><feColorMatrix values='0 0 0 0 .45  0 0 0 0 .26  0 0 0 0 .08  0 0 0 .7 -.2'/></filter><rect width='100%' height='100%' filter='url(%23b)'/></svg>");
+  box-shadow: 0 24px 40px #0007, inset 0 0 0 1px #8a5a2433, inset 0 0 50px #6b3d0540;
 }
 .story .kraft { padding: 7vw 5vw; transform: rotate(1.5deg); }
 .story .kraft p { font-size: clamp(40px, 5.4vw, 96px); }
@@ -163,23 +218,34 @@ body, .story, .cat, .how, .big, .foot, .hero .hill, .preloader {
 .story .kraft .tape.l { left: 8%; right: auto; transform: rotate(8deg); }
 .story .sig { margin-top: 22px; font-size: 24px; color: var(--forest); }
 .story .polaroid {
-  position: absolute; background: #fff; padding: 12px 12px 42px; box-shadow: 0 16px 30px #0007; width: 220px;
+  position: absolute; background: #fff; padding: 12px 12px 42px; box-shadow: 0 16px 30px #0007; width: 220px; --sheen: -60%;
 }
+/* light glinting across the photo paper as it flutters in */
+.story .polaroid .sheen { position: absolute; inset: 0; z-index: 2; pointer-events: none; mix-blend-mode: soft-light;
+  background: linear-gradient(115deg, transparent calc(var(--sheen) - 25%), #ffffffcc var(--sheen), transparent calc(var(--sheen) + 25%)); }
 .story .polaroid .cap { position: absolute; bottom: 8px; left: 0; right: 0; text-align: center; font-size: 19px; color: #333; }
-.story .polaroid .tape { top: -14px; left: 40px; width: 90px; transform: rotate(-12deg); }
+.story .polaroid .tape { z-index: 3; top: -14px; left: 40px; width: 90px; transform: rotate(-12deg); }
 .story .polaroid .ph { aspect-ratio: 1; background: var(--lime); display: grid; place-items: center; padding: 10px; }
 
 /* ── Wavy ribbon ───────────────────────────────────────────── */
-.ribbon { position: relative; z-index: 5; margin: -22vh 0 -14vh; pointer-events: none; }
+.ribbon { position: relative; z-index: 5; margin: calc(-21.25vw * .5) 0 -14vh; pointer-events: none; } /* svg is 21.25vw tall: the story ends at its middle on every screen */
 .ribbon svg { width: 100%; height: auto; display: block; overflow: visible; }
 .ribbon text { font-family: var(--f-display); font-weight: 900; font-size: 88px; text-transform: uppercase; fill: var(--forest); letter-spacing: 1px; }
-.ribbon .badge { position: absolute; left: 50%; top: 50%; width: 120px; transform: translate(-50%, -50%) rotate(-10deg); filter: drop-shadow(0 6px 10px #0004); }
+
 
 /* ── Menu ──────────────────────────────────────────────────── */
 .menu-intro { padding: 26vh 5vw 8vh; text-align: center; position: relative; }
 .menu-intro h2 { font-size: clamp(80px, 15vw, 260px); }
 .menu-intro p { max-width: 520px; margin: 18px auto 0; font-size: 18px; font-weight: 500; }
-.menu-intro .hand { position: absolute; font-size: 24px; transform: rotate(-8deg); }
+.menu-intro .hand { position: absolute; font-size: 24px; transform: rotate(-8deg); white-space: nowrap; }
+.menu-intro .n1 { left: 10%; top: 18vh; }
+.menu-intro .n2 { right: 10%; top: 22vh; transform: rotate(7deg); }
+/* phones: too narrow for side by side, so stack them above the heading */
+@media (max-width: 600px) {
+  .menu-intro .hand { font-size: 19px; }
+  .menu-intro .n1 { left: 7%; top: 12vh; }
+  .menu-intro .n2 { right: 7%; top: 19.5vh; }
+}
 
 .cat { position: relative; padding: calc(14vh + 60px) 4vw 18vh; border-radius: 60% 60% 0 0 / 120px 120px 0 0; margin-top: -120px; }
 .cat-head { display: grid; grid-template-columns: 1fr auto; align-items: end; gap: 20px; max-width: 1360px; margin: 0 auto 7vh; }
@@ -201,7 +267,9 @@ body, .story, .cat, .how, .big, .foot, .hero .hill, .preloader {
 .card .art { aspect-ratio: 1; margin: 6px 10px 12px; transition: transform .8s var(--wave); }
 .card:hover .art { transform: rotate(14deg) scale(1.05); }
 .card .art .food-svg { width: 100%; height: 100%; overflow: visible; }
-.card .art .food-photo { width: 100%; height: 100%; object-fit: cover; border-radius: 50%; }
+/* stand-in dish photos (cut out of the printed menu): whole dish visible, sitting on the card with a soft shadow */
+.food-photo { display: block; width: 100%; height: 100%; object-fit: contain; filter: drop-shadow(0 12px 14px #01390040); pointer-events: none; user-select: none; }
+.modal .left .food-photo { max-height: 70vh; }
 .card h4 { font-family: var(--f-display); font-weight: 900; text-transform: uppercase; font-size: 34px; line-height: .9; }
 .card .desc { font-size: 14px; line-height: 1.45; margin-top: 8px; opacity: .8; flex: 1; }
 .macros { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 14px; }
@@ -216,13 +284,15 @@ body, .story, .cat, .how, .big, .foot, .hero .hill, .preloader {
 }
 .add-btn:hover { transform: scale(1.08) rotate(-3deg); background: #000; }
 .fave {
-  position: absolute; top: -14px; right: -14px; width: 78px; height: 78px; border-radius: 50%; z-index: 2;
-  background: var(--yellow); color: var(--forest); display: grid; place-items: center; text-align: center;
-  font-family: var(--f-display); font-weight: 900; font-size: 15px; line-height: .9; text-transform: uppercase;
-  border: 3px dashed var(--forest); transform: rotate(14deg); box-shadow: 0 0 0 5px var(--yellow), 0 8px 14px #0003;
+  position: absolute; top: -14px; right: -14px; width: 84px; height: 84px; border-radius: 50%; z-index: 2;
+  background: var(--yellow); color: var(--forest); border: 1.5px dashed var(--forest);
+  box-shadow: 0 0 0 5px var(--yellow), 0 8px 14px #0003;
   animation: spin 14s linear infinite;
 }
-@keyframes spin { to { transform: rotate(374deg); } }
+.fave svg { width: 100%; height: 100%; display: block; overflow: visible; }
+.fave text { font-family: var(--f-display); font-weight: 700; font-size: 15px; fill: var(--forest); letter-spacing: .5px; }
+.fave .star { font-size: 30px; }
+@keyframes spin { from { transform: rotate(14deg); } to { transform: rotate(374deg); } }
 .addons-note {
   max-width: 1360px; margin: 9vh auto 0; display: flex; flex-wrap: wrap; align-items: center; gap: 10px;
 }
@@ -246,8 +316,8 @@ body, .story, .cat, .how, .big, .foot, .hero .hill, .preloader {
 .big { padding: 24vh 0 18vh; text-align: center; overflow: hidden; position: relative; z-index: 11; margin-top: -120px; background-color: var(--lime); border-radius: 60% 60% 0 0 / 120px 120px 0 0; }
 .big .kicker { font-size: clamp(40px, 5vw, 80px); }
 .big .huge { font-size: clamp(140px, 30vw, 520px); white-space: nowrap; display: flex; justify-content: center; align-items: center; margin-top: 4vh; }
-.big .huge .o { display: inline-block; width: .82em; height: .82em; margin: 0 .02em; }
-.big .huge .o svg { width: 100%; height: 100%; overflow: visible; filter: drop-shadow(0 20px 30px #01390055); }
+.big .huge .o { display: inline-block; width: .82em; height: .82em; margin: 0 -.005em 0 .007em; } /* gaps to B and W match the ~6px between W, L and S (B and W have side bearings of their own) */
+.big .huge .o img { width: 100%; height: 100%; object-fit: contain; border-radius: 50%; filter: drop-shadow(0 20px 30px #01390055); pointer-events: none; user-select: none; }
 .big .scrawl { position: absolute; font-size: 22px; text-align: left; transform: rotate(-6deg); }
 
 /* ── Footer ────────────────────────────────────────────────── */
@@ -256,7 +326,7 @@ body, .story, .cat, .how, .big, .foot, .hero .hill, .preloader {
 .foot h2 { font-size: clamp(60px, 8vw, 140px); }
 .foot h5 { font-family: var(--f-display); font-weight: 900; font-size: 26px; text-transform: uppercase; margin-bottom: 12px; }
 .foot p, .foot li { font-size: 15px; line-height: 1.7; list-style: none; opacity: .9; }
-.foot .badge { width: 150px; transform: rotate(-6deg); background: var(--lime); border-radius: 80px; padding: 10px; margin-top: 30px; }
+.foot .badge { width: 150px; transform: rotate(-6deg); border-radius: 22%; box-shadow: 0 0 0 4px var(--lime); margin-top: 30px; }
 .foot .fine { max-width: 1360px; margin: 10vh auto 0; display: flex; justify-content: space-between; font-size: 13px; opacity: .7; gap: 20px; flex-wrap: wrap; }
 .pill {
   display: inline-flex; align-items: center; gap: 10px; padding: 16px 26px; border-radius: 99px;
@@ -272,12 +342,37 @@ body, .story, .cat, .how, .big, .foot, .hero .hill, .preloader {
 .modal {
   position: fixed; z-index: 121; left: 50%; top: 50%; width: min(860px, 94vw); max-height: 92vh; overflow: auto;
   transform: translate(-50%, -50%); background: #fffdf6; color: var(--forest); border-radius: 10px;
-  display: grid; grid-template-columns: 1fr 1.1fr; animation: pop .5s var(--wave);
+  display: grid; grid-template-columns: 1fr 1.1fr; animation: pop-in .6s var(--wave) both;
 }
-@keyframes pop { from { transform: translate(-50%, -46%) rotate(-3deg) scale(.9); opacity: 0; } }
+/* open: the card pops up like a sticker slapped on the table, then its contents follow */
+@keyframes pop-in {
+  0% { transform: translate(-50%, -38%) rotate(-5deg) scale(.72); opacity: 0; }
+  35% { opacity: 1; }
+  100% { transform: translate(-50%, -50%) rotate(0) scale(1); }
+}
+.modal .left > * { animation: art-in .8s var(--wave) .12s both; } /* scale/rotate props stack on top of the slow spin */
+@keyframes art-in { from { scale: .35; rotate: -70deg; opacity: 0; } }
+.modal .right > * { animation: rise .5s var(--wave) both; }
+.modal .right > :nth-child(1) { animation-delay: .14s; }
+.modal .right > :nth-child(2) { animation-delay: .19s; }
+.modal .right > :nth-child(3) { animation-delay: .24s; }
+.modal .right > :nth-child(4) { animation-delay: .29s; }
+.modal .right > :nth-child(5) { animation-delay: .34s; }
+.modal .right > :nth-child(n+6) { animation-delay: .39s; }
+@keyframes rise { from { transform: translateY(18px); opacity: 0; } }
+.modal .close { animation: close-in .5s var(--wave) .3s both; }
+@keyframes close-in { from { scale: 0; rotate: -90deg; } }
+/* close: drops away and tips over, while the backdrop fades */
+.modal.out { animation: pop-out .34s cubic-bezier(.55, 0, .8, .35) both; pointer-events: none; }
+@keyframes pop-out {
+  from { transform: translate(-50%, -50%) rotate(0) scale(1); opacity: 1; }
+  to { transform: translate(-50%, -42%) rotate(4deg) scale(.82); opacity: 0; }
+}
+.scrim.out { animation: fade-out .34s ease-in both; pointer-events: none; }
+@keyframes fade-out { to { opacity: 0; } }
 .modal .left { padding: 30px; display: grid; place-items: center; border-radius: 10px 0 0 10px; }
 .modal .left .food-svg { width: 100%; overflow: visible; }
-.modal .left.spin .food-svg { animation: slowspin 30s linear infinite; }
+.modal .left.spin .food-svg { animation: art-in .8s var(--wave) .12s both, slowspin 30s linear infinite; }
 @keyframes slowspin { to { transform: rotate(360deg); } }
 .modal .right { padding: 34px 30px 26px; display: flex; flex-direction: column; }
 .modal h3 { font-size: 58px; }
@@ -298,12 +393,25 @@ body, .story, .cat, .how, .big, .foot, .hero .hill, .preloader {
 .modal .foot-row { margin-top: auto; padding-top: 26px; display: flex; gap: 12px; align-items: center; }
 .modal .foot-row .pill { flex: 1; justify-content: center; }
 
+/* the bag keeps its side-panel shape but is pulled down from the top like a blind, with a kraft pull-tab on its edge */
 .drawer {
   position: fixed; z-index: 121; top: 0; right: 0; bottom: 0; width: min(500px, 100vw);
   background: var(--cream); color: var(--forest); display: flex; flex-direction: column;
-  animation: slide .55s var(--wave);
+  box-shadow: 0 30px 60px -20px #0008;
+  animation: pull-down .8s cubic-bezier(.2, 1.12, .32, 1) both;
 }
-@keyframes slide { from { transform: translateX(100%); } }
+@keyframes pull-down { from { transform: translateY(-100%); } }
+.drawer.out { animation: pull-up .55s cubic-bezier(.6, 0, .75, .25) both; pointer-events: none; }
+@keyframes pull-up { 0% { transform: translateY(0); } 22% { transform: translateY(24px); } 100% { transform: translateY(-100%); } }
+/* the "Your bag" tag hangs off the drawer's bottom edge: same distance, same curve, so they move as one */
+.bag-tag.pulled, .bag-tag.released { z-index: 122; pointer-events: none; }
+.bag-tag.pulled { animation: tag-down .8s cubic-bezier(.2, 1.12, .32, 1) both; }
+.bag-tag.released { animation: tag-up .55s cubic-bezier(.6, 0, .75, .25) both; }
+@keyframes tag-down { from { transform: translateY(0); } to { transform: translateY(100vh); } }
+@keyframes tag-up { 0% { transform: translateY(100vh); } 22% { transform: translateY(calc(100vh + 24px)); } 100% { transform: translateY(0); } }
+.drawer > header, .drawer > .body, .drawer > footer { animation: rise .5s var(--wave) .3s both; }
+.drawer > .body { animation-delay: .36s; }
+.drawer > footer { animation-delay: .42s; }
 .drawer header { padding: 28px 26px 18px; border-bottom: 2px dashed #01390033; }
 .drawer header h3 { font-size: 64px; }
 .drawer .body { flex: 1; overflow: auto; padding: 10px 26px 30px; }
@@ -336,9 +444,30 @@ body, .story, .cat, .how, .big, .foot, .hero .hill, .preloader {
 .success p { margin: 14px 0 24px; line-height: 1.5; }
 
 /* ── Cursor ────────────────────────────────────────────────── */
-.cursor { position: fixed; top: 0; left: 0; z-index: 300; pointer-events: none; width: 16px; height: 16px; margin: -8px 0 0 -8px; border-radius: 50%; background: var(--forest); border: 2px solid var(--lime); transition: scale .3s var(--wave); }
-.cursor.big { scale: 3.5; background: #b6fe0033; border-width: 1px; }
-@media (hover: none) { .cursor { display: none; } }
+/* kraft-paper arrow sticker; the arrow tip (6,5 in the svg) sits on the pointer */
+.cursor { position: fixed; top: 0; left: 0; z-index: 300; pointer-events: none; width: 0; height: 0; transition: opacity .2s; }
+.cursor .c-body { position: absolute; left: 0; top: 0; transform-origin: 0 0; } /* rotates around the pointer */
+.cursor svg { position: absolute; overflow: visible; filter: drop-shadow(0 4px 4px #0005);
+  transition: scale .35s var(--wave), rotate .35s var(--wave), translate .18s ease-out, opacity .15s; }
+.cursor .c-arrow { left: -6px; top: -5px; transform-origin: 6px 5px; }
+.cursor .c-bag { left: -22px; top: -26px; transform-origin: 22px 26px; scale: 0; opacity: 0; }
+.cursor .c-fork { left: -20px; top: -3px; transform-origin: 20px 3px; rotate: -32deg; scale: 0; opacity: 0; }
+.cursor.link .c-arrow { scale: 1.2; }
+.cursor.down .c-arrow { scale: .82; }
+.cursor.link.down .c-arrow { scale: 1; }
+/* bag buttons: arrow swaps for a paper bag that bounces on click */
+.cursor.bag .c-arrow, .cursor.fork .c-arrow { scale: 0; opacity: 0; }
+.cursor.bag .c-bag { scale: 1.15; opacity: 1; rotate: -6deg; }
+.cursor.bag.down .c-bag { scale: .8; rotate: 8deg; }
+/* food cards: arrow swaps for a fork that stabs on click */
+.cursor.fork .c-fork { scale: 1.1; opacity: 1; }
+.cursor.fork.down .c-fork { scale: .95; translate: -5px -7px; }
+.cursor.out, .cursor.text { opacity: 0; }
+@media (hover: hover) and (pointer: fine) {
+  html, a, button, label, .card { cursor: none; }
+  input, textarea, select, [contenteditable] { cursor: auto; }
+}
+@media (hover: none), (pointer: coarse) { .cursor { display: none; } }
 
 /* ── Responsive ────────────────────────────────────────────── */
 @media (max-width: 900px) {
@@ -371,10 +500,10 @@ body, .story, .cat, .how, .big, .foot, .hero .hill, .preloader {
 }
 
 /* ── Performance: keep animated pieces on their own compositor layers ── */
-.hero .plate, .hero h1, .ribbon .badge, .big .huge .o, .big .huge .l,
+.hero .plate, .hero h1, .big .huge .o, .big .huge .l,
 .sticky-note, .story .kraft, .story .polaroid, .fave, .preloader { will-change: transform; }
 .cursor { will-change: transform; }
-@media (prefers-reduced-motion: reduce) { .fave, .modal .left.spin .food-svg { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .fave, .modal .left.spin .food-svg, .modal .left > *, .modal .right > *, .modal .close, .drawer > * { animation: none; } .drawer, .drawer.out, .bag-tag.pulled, .bag-tag.released { animation-duration: .01s; } .modal, .modal.out { animation-duration: .01s; } }
 
 .fine .credit { opacity: .6; font-size: 11px; }
 .fine .credit a { color: inherit; text-decoration: underline; }
