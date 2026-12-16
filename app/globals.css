@@ -516,5 +516,25 @@ body, .story, .cat, .how, .big, .foot, .hero .hill, .preloader {
 .cursor { will-change: transform; }
 @media (prefers-reduced-motion: reduce) { .fave, .modal .left.spin .food-svg, .modal .left > *, .modal .right > *, .modal .close, .drawer > * { animation: none; } .drawer, .drawer.out, .bag-tag.pulled, .bag-tag.released { animation-duration: .01s; } .modal, .modal.out { animation-duration: .01s; } }
 
-.fine .credit { opacity: .6; font-size: 11px; }
-.fine .credit a { color: inherit; text-decoration: underline; }
+
+/* Logo: a sticker you can poke. Hover = jelly wobble, click = spin-and-squish. Uses scale/rotate so it stacks on the -6deg tilt. */
+.logo { cursor: pointer; transition: filter .3s, scale .4s var(--wave), rotate .4s var(--wave); }
+.logo:hover { scale: 1.06; rotate: 3deg; animation: logo-jelly .9s cubic-bezier(.3,.7,.4,1); filter: drop-shadow(0 10px 0 #01390026); } /* ends on its hover pose, eases back on leave */
+.logo.boing { animation: logo-boing .85s cubic-bezier(.3,.7,.4,1); }
+@keyframes logo-jelly {
+  0% { scale: 1; rotate: 0deg; }
+  20% { scale: 1.14 .9; rotate: 5deg; }
+  40% { scale: .94 1.1; rotate: -4deg; }
+  60% { scale: 1.06 .97; rotate: 2deg; }
+  80% { scale: .99 1.02; rotate: -1deg; }
+  100% { scale: 1.06; rotate: 3deg; }
+}
+@keyframes logo-boing {
+  0% { scale: 1.06; rotate: 3deg; translate: 0 0; }
+  18% { scale: 1.2 .78; rotate: 0deg; translate: 0 6%; }
+  50% { scale: .9 1.15; rotate: 200deg; translate: 0 -22%; }
+  72% { scale: 1.12 .9; rotate: 360deg; translate: 0 0; }
+  86% { scale: .97 1.04; rotate: 360deg; }
+  100% { scale: 1; rotate: 360deg; translate: 0 0; } /* 360deg = 0deg, so it lands where it started */
+}
+@media (prefers-reduced-motion: reduce) { .logo:hover, .logo.boing { animation: none; } }

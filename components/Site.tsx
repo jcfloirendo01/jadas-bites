@@ -12,6 +12,11 @@ gsap.registerPlugin(ScrollTrigger);
 
 const HERO_ITEM = MENU.find((m) => m.id === "classic-chicken")!;
 // the small line above "Leaf it to us" flips through these questions
+// click on a logo: restart its spin-and-squish (removing the class, forcing a reflow, adding it again)
+const bounceLogo = (e: React.MouseEvent<HTMLImageElement>) => {
+  const el = e.currentTarget;
+  el.classList.remove("boing"); void el.offsetWidth; el.classList.add("boing");
+};
 const LEADS: [string, string][] = [["Craving", "greens?"], ["Lunch", "plans?"], ["Too busy", "to cook?"], ["Feeling", "hungry?"]];
 function LeadSwap({ side }: { side: 0 | 1 }) {
   const [i, setI] = useState(0);
@@ -355,7 +360,7 @@ function Page() {
       <section className="hero">
         <div className="lead display">
           <LeadSwap side={0} />
-          <img src="/assets/logo.webp" alt="Jada's Bites" />
+          <img className="logo" src="/assets/logo.webp" alt="Jada's Bites" onClick={bounceLogo} onAnimationEnd={(e) => e.currentTarget.classList.remove("boing")} />
           <LeadSwap side={1} />
         </div>
         <h1 className="display bulge" style={{ position: "relative", zIndex: 1 }}>
@@ -589,7 +594,7 @@ function Footer() {
       <div className="foot-grid">
         <div>
           <h2 className="display bulge">{split("Stay green,")}<br />{split("stay fed.")}</h2>
-          <img className="badge" src="/assets/logo.webp" alt="Jada's Bites" />
+          <img className="badge logo" src="/assets/logo.webp" alt="Jada's Bites" onClick={bounceLogo} onAnimationEnd={(e) => e.currentTarget.classList.remove("boing")} />
         </div>
         <div>
           <h5>Order</h5>
@@ -610,7 +615,6 @@ function Footer() {
       <div className="fine">
         <span>© {new Date().getFullYear()} Jada&apos;s Bites. Est. 2024.</span>
         <span>Prices are subject to change without prior notice due to ingredient costs. Nutrition values are estimates. ♡</span>
-        <span className="credit">Egg photo: <a href="https://commons.wikimedia.org/wiki/File:2023071501_Halbiertes_Huehnerei_zwei_Haelften_2023.jpg" target="_blank" rel="noreferrer">VSchagow</a>, <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noreferrer">CC BY-SA 4.0</a> (cropped, background removed)</span>
       </div>
     </footer>
   );
