@@ -1,4 +1,5 @@
 :root {
+  --plate-w: min(clamp(300px, 36vw, 600px), 50vh); /* hero bowl size; the story section's top padding follows it */
   --tex: url("/assets/paper.png");
   --lime: #b6fe00;
   --forest: #013900;
@@ -98,19 +99,32 @@ body, .story, .cat, .how, .big, .foot, .hero .hill, .preloader {
   display: flex; align-items: center; justify-content: center; gap: 1.4vw;
   font-size: clamp(22px, 3vw, 44px);
 }
-.hero .lead img { width: clamp(80px, 9vw, 140px); transform: rotate(-6deg); filter: drop-shadow(0 6px 0 #01390022); }
-.hero h1 { font-size: clamp(90px, 15.5vw, 300px); margin-top: .6vw; }
+.hero .lead img { width: min(clamp(80px, 9vw, 140px), 15vh); transform: rotate(-6deg); filter: drop-shadow(0 6px 0 #01390022); }
+/* sized by width AND height, so on wide/short windows the title still ends above the green curve */
+.hero h1 { font-size: min(clamp(90px, 15.5vw, 300px), 23vh); margin-top: .9vw; } /* 23vh = biggest that still clears the bowl and the hill */
 .hero h1 .line { display: block; }
-.hero h1 .ch { display: inline-block; }
+.hero h1 { --arc-drop: .06em; --arc-tilt: 7deg; }
+.hero h1 .g { display: inline-block; transform-origin: 50% 100%; will-change: transform; }
+.hero h1 .ch {
+  display: inline-block; transform-origin: 50% 100%;
+  /* upward arc like the hill: middle letters rise, end letters dip and lean out */
+  translate: 0 calc(var(--arc-drop) * (1 - var(--u, 0) * var(--u, 0)) * -1);
+  rotate: calc(var(--arc-tilt) * var(--u, 0));
+}
 .hero .hill {
   position: absolute; left: -10%; right: -10%; bottom: 0; height: 26vh;
   background-color: var(--forest); border-radius: 50% 50% 0 0 / 85% 85% 0 0;
 }
 .hero .plate {
-  position: absolute; left: 50%; bottom: -17vw; width: clamp(300px, 36vw, 600px); aspect-ratio: 1;
+  position: absolute; left: 50%; bottom: calc(var(--plate-w) * -.47); width: var(--plate-w); aspect-ratio: 1;
   transform: translateX(-50%); z-index: 2;
 }
-.hero .plate .food-svg { filter: drop-shadow(0 30px 40px #00000055); }
+.hero .plate img { pointer-events: none; user-select: none; }
+.hero .plate .bowl-empty { display: block; width: 100%; height: auto; border-radius: 50%; filter: drop-shadow(0 30px 40px #00000055); }
+.hero .plate .bowl-full { position: absolute; inset: 0; width: 100%; height: 100%; border-radius: 50%; opacity: 0; }
+.hero .plate .bed { position: absolute; inset: 0; }
+.hero .plate .leaf { position: absolute; opacity: 0; /* hidden until you scroll */ }
+.hero .plate .leaf img { display: block; width: 100%; height: auto; filter: drop-shadow(0 4px 5px #3b2a1455); }
 .floaty { position: absolute; z-index: 3; width: clamp(54px, 6vw, 96px); will-change: transform; }
 .floaty svg { width: 100%; height: auto; overflow: visible; filter: drop-shadow(0 8px 10px #01390044); }
 .floaty.photo { width: clamp(70px, 7.5vw, 124px); }
@@ -120,7 +134,9 @@ body, .story, .cat, .how, .big, .foot, .hero .hill, .preloader {
 .hero .note svg { display: block; margin: 4px auto 0; }
 
 /* ── Story ─────────────────────────────────────────────────── */
-.story { position: relative; background-color: var(--forest); color: var(--lime); margin-top: -26vh; border-radius: 50% 50% 0 0 / 26vh 26vh 0 0; padding: calc(26vh + 22vw + 6vh) 5vw 30vh; min-height: 120vh; overflow: hidden; }
+.story { position: relative; background-color: var(--forest); color: var(--lime); margin-top: -26vh; border-radius: 50% 50% 0 0 / 26vh 26vh 0 0;
+  /* clear the overlap with the hero + the half of the bowl that sinks in, then a small gap */
+  padding: calc(26vh + var(--plate-w) * .47 + 4vh) 5vw 30vh; min-height: 120vh; overflow: hidden; }
 .story-grid { display: grid; grid-template-columns: 1fr 1.25fr; gap: 5vw; align-items: center; max-width: 1400px; margin: 0 auto; }
 .sticky-note {
   position: relative; width: min(360px, 80vw); padding: 34px 30px 30px; background: #ffe45c; color: #2b2400;
@@ -342,7 +358,7 @@ body, .story, .cat, .how, .big, .foot, .hero .hill, .preloader {
   .ribbon text { font-size: 110px; }
   .hero .note { display: none; }
   .hero { padding-top: 14vh; }
-  .hero h1 { font-size: 26vw; margin-top: 4vh; }
+  .hero h1 { font-size: 26vw; margin-top: 4vh; --arc-tilt: 5deg; }
   .hero .plate { width: 92vw; bottom: -26vw; }
   .story { margin-top: -22vh; border-radius: 50% 50% 0 0 / 12vh 12vh 0 0; padding-top: calc(22vh + 30vw + 6vh); }
   .cat-head h3 { font-size: 16.5vw; }
