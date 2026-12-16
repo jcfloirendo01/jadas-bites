@@ -12,8 +12,29 @@ gsap.registerPlugin(ScrollTrigger);
 
 const HERO_ITEM = MENU.find((m) => m.id === "classic-chicken")!;
 const O_ITEM = MENU.find((m) => m.id === "mango-kani")!;
+// lettuce leaves that fall into the empty hero bowl (position/size in % of the bowl)
+const LEAVES = [
+  { src: "1", x: 12, y: 14, w: 36, r: -30 },
+  { src: "2", x: 42, y: 8, w: 34, r: 20 },
+  { src: "3", x: 56, y: 26, w: 34, r: 100, flip: true },
+  { src: "4", x: 8, y: 40, w: 34, r: 150 },
+  { src: "5", x: 52, y: 50, w: 36, r: 170, flip: true },
+  { src: "6", x: 16, y: 56, w: 36, r: 210 },
+  { src: "2", x: 32, y: 26, w: 36, r: -80, flip: true },
+  { src: "1", x: 30, y: 60, w: 34, r: 80 },
+  { src: "4", x: 44, y: 62, w: 30, r: 250, flip: true },
+  { src: "6", x: 26, y: 6, w: 30, r: 40, flip: true },
+  { src: "3", x: 60, y: 40, w: 28, r: -120 },
+  { src: "5", x: 34, y: 42, w: 32, r: 190 },
+];
 
 const split = (s: string) => s.split("").map((c, i) => (c === " " ? " " : <span className="ch" key={i}>{c}</span>));
+// hero title on an arc: --u runs -1 (first letter) → 1 (last), the CSS turns it into drop + tilt
+const arc = (s: string) =>
+  s.split("").map((c, i) => (c === " " ? " " : (
+    // outer .ch holds the arc (CSS); inner .g is what the hover bulge moves, so the two never fight
+    <span className="ch" key={i} style={{ "--u": (2 * i) / (s.length - 1) - 1 } as React.CSSProperties}><span className="g">{c}</span></span>
+  )));
 
 export default function Site() {
   return (
@@ -39,6 +60,7 @@ function Page() {
     gsap.ticker.lagSmoothing(0);
     lenis.stop();
 
+    let titleReady = false; // the hover bulge waits for the intro to finish
     const ctx = gsap.context(() => {
       // preloader
       const counter = { v: 0 };
@@ -54,14 +76,37 @@ function Page() {
         .from(".hero .plate", { y: 400, rotate: -120, duration: 1.4, ease: "expo.out" }, "-=1")
         .from(".floaty", { scale: 0, rotate: -90, stagger: 0.06, duration: 0.7, ease: "back.out(2.5)" }, "-=1")
         .from(".hero .note, .dock, .bag-tag, .top-note", { opacity: 0, y: -20, stagger: 0.05, duration: 0.5 }, "-=0.6")
-        .add(() => { lenis.start(); setLoaded(true); });
+        .add(() => { lenis.start(); setLoaded(true); titleReady = true; });
 
-      // hero scroll
-      gsap.to(".hero .plate", { rotate: 160, y: -180, ease: "none", scrollTrigger: { trigger: ".hero", start: "top top", end: "bottom top", scrub: true } });
-      gsap.utils.toArray<HTMLElement>(".floaty").forEach((el, i) => {
-        gsap.to(el, { y: -(150 + i * 70), rotate: (i % 2 ? 1 : -1) * 120, ease: "none", scrollTrigger: { trigger: ".hero", start: "top top", end: "bottom top", scrub: true } });
+      // hero scroll — the bowl fills in three beats: lettuce falls in → ingredients get tossed in → real salad fades in
+      const plate = document.querySelector<HTMLElement>(".hero .plate")!;
+      const LAND = 0.55; // share of the hero scroll it takes to fill the bowl; the bowl has risen 180 * LAND px by then
+      // fromTo + immediateRender:false: start from the resting spot, not from the intro's off-screen "from" values
+      gsap.fromTo(".hero .plate", { y: 0 }, { y: -180, ease: "none", immediateRender: false, scrollTrigger: { trigger: ".hero", start: "top top", end: "bottom top", scrub: true } });
+      // the bowl only starts spinning once it's full, so everything falls into it in a straight line
+      gsap.fromTo(".hero .plate", { rotate: 0 }, { rotate: 160 * (1 - LAND), ease: "none", immediateRender: false, scrollTrigger: { trigger: ".hero", start: `${LAND * 100}% top`, end: "bottom top", scrub: true } });
+      // lettuce: hidden above the screen until you scroll, then drops into the empty bowl
+      gsap.timeline({ scrollTrigger: { trigger: ".hero", start: "top top", end: `${LAND * 45}% top`, scrub: 0.6 } })
+        .fromTo(".hero .leaf", { y: () => -window.innerHeight * 1.1, rotate: () => gsap.utils.random(-220, 220) }, { y: 0, rotate: 0, ease: "power2.in", stagger: 0.06, duration: 1, immediateRender: false }, 0)
+        .fromTo(".hero .leaf", { opacity: 0 }, { opacity: 1, ease: "none", stagger: 0.06, duration: 0.2, immediateRender: false }, 0);
+      // ingredients get tossed in on top of the lettuce (and fly back out when you scroll up)
+      gsap.utils.toArray<HTMLElement>(".floaty").forEach((el, i, all) => {
+        // each one lands on its own spot in a small ring inside the bowl
+        const a = (i / all.length) * Math.PI * 2;
+        const dx = () => plate.offsetLeft + Math.cos(a) * plate.offsetWidth * 0.18 - (el.offsetLeft + el.offsetWidth / 2);
+        const dy = () => plate.offsetTop + plate.offsetHeight / 2 - 180 * LAND + Math.sin(a) * plate.offsetWidth * 0.12 - (el.offsetTop + el.offsetHeight / 2);
+        const st = { trigger: ".hero", start: `${LAND * 100 * 0.3}% top`, end: `${LAND * 100}% top`, scrub: 0.6, invalidateOnRefresh: true };
+        gsap.timeline({ scrollTrigger: st })
+          .fromTo(el, { x: 0 }, { x: dx, ease: "power1.out", duration: 1, immediateRender: false }, 0)
+          .fromTo(el, { y: 0 }, { y: dy, ease: "back.in(1.6)", duration: 1, immediateRender: false }, 0) // small hop up, then drop in
+          .fromTo(el, { rotate: 0 }, { rotate: (i % 2 ? 1 : -1) * 300, ease: "none", duration: 1, immediateRender: false }, 0)
+          .fromTo(el, { scale: 1 }, { scale: 0.55, ease: "none", duration: 0.9, immediateRender: false }, 0)
+          .fromTo(el, { scale: 0.55, opacity: 1 }, { scale: 0.3, opacity: 0, ease: "power1.in", duration: 0.1, immediateRender: false }, 0.9); // sinks into the salad
         gsap.to(el.firstElementChild, { y: 10, rotate: 8, duration: 1.6 + i * 0.2, yoyo: true, repeat: -1, ease: "sine.inOut" });
       });
+      // the bowl fills up with the real salad as the ingredients land
+      gsap.fromTo(".hero .bowl-full", { opacity: 0 }, { opacity: 1, ease: "power1.in", immediateRender: false,
+        scrollTrigger: { trigger: ".hero", start: `${LAND * 100 * 0.6}% top`, end: `${LAND * 100}% top`, scrub: 0.6 } });
       gsap.to(".hero h1", { yPercent: -30, opacity: 0.2, ease: "none", scrollTrigger: { trigger: ".hero", start: "top top", end: "bottom top", scrub: true } });
 
       ScrollTrigger.create({ trigger: ".story", start: "top 60px", onEnter: () => document.querySelector(".top-note")?.classList.add("hide"), onLeaveBack: () => document.querySelector(".top-note")?.classList.remove("hide") });
@@ -108,7 +153,35 @@ function Page() {
     };
     window.addEventListener("mousemove", move);
 
-    return () => { ctx.revert(); gsap.ticker.remove(tick); lenis.destroy(); window.removeEventListener("mousemove", move); };
+    // hero title "magnetic bulge": letters near the cursor lift, grow and tilt away from it, then spring back
+    const heroH1 = document.querySelector<HTMLElement>(".hero h1");
+    const glyphs = gsap.utils.toArray<HTMLElement>(".hero h1 .g");
+    const bent = new Set<HTMLElement>();
+    const canHover = window.matchMedia("(hover: hover) and (pointer: fine)").matches;
+    const release = (g: HTMLElement) => { bent.delete(g); gsap.to(g, { y: 0, scale: 1, rotate: 0, duration: 1.1, ease: "elastic.out(1, 0.45)", overwrite: "auto" }); };
+    const bulge = (e: MouseEvent) => {
+      if (!titleReady || !heroH1 || !canHover) return;
+      const em = parseFloat(getComputedStyle(heroH1).fontSize);
+      const R = em * 1.1; // reach: the letter under the cursor + about one neighbour each side
+      glyphs.forEach((g) => {
+        const b = (g.parentElement as HTMLElement).getBoundingClientRect(); // measure the un-bulged letter
+        const dx = b.left + b.width / 2 - e.clientX, dy = b.top + b.height / 2 - e.clientY;
+        const f = Math.max(0, 1 - (dx * dx + dy * dy) / (R * R)) ** 2;
+        if (f > 0.01) {
+          bent.add(g);
+          gsap.to(g, { y: -0.075 * em * f, scale: 1 + 0.08 * f, rotate: 9 * f * gsap.utils.clamp(-1, 1, dx / (em * 0.5)), duration: 0.45, ease: "power3.out", overwrite: "auto" });
+        } else if (bent.has(g)) release(g);
+      });
+    };
+    const releaseAll = () => bent.forEach(release);
+    window.addEventListener("mousemove", bulge);
+    document.documentElement.addEventListener("mouseleave", releaseAll);
+
+    return () => {
+      ctx.revert(); gsap.ticker.remove(tick); lenis.destroy();
+      window.removeEventListener("mousemove", move); window.removeEventListener("mousemove", bulge);
+      document.documentElement.removeEventListener("mouseleave", releaseAll);
+    };
   }, []);
 
   // pause page scroll while a modal/drawer is open
@@ -143,26 +216,38 @@ function Page() {
           <span>here to</span>
         </div>
         <h1 className="display" style={{ position: "relative", zIndex: 1 }}>
-          <span className="line">{split("Leaf it")}</span>
-          <span className="line">{split("to us")}</span>
+          <span className="line">{arc("Leaf it")}</span>
+          <span className="line">{arc("to us")}</span>
         </h1>
-        <div className="plate"><FoodArt item={HERO_ITEM} /></div>
+        {/* empty bowl → lettuce falls in on load → fills up with the real salad as the ingredients land on scroll */}
+        <div className="plate">
+          <img className="bowl-empty" src="/assets/hero-bowl-empty.webp" alt="" />
+          <div className="bed">
+            {LEAVES.map((l, i) => (
+              // the wrapper is what falls; the image inside keeps its own angle and flip
+              <div key={i} className="leaf" style={{ left: `${l.x}%`, top: `${l.y}%`, width: `${l.w}%` }}>
+                <img src={`/assets/ingredients/lettuce-${l.src}.webp`} alt="" style={{ transform: `rotate(${l.r}deg)${l.flip ? " scaleX(-1)" : ""}` }} />
+              </div>
+            ))}
+          </div>
+          <img className="bowl-full" src="/assets/hero-bowl.webp" alt={HERO_ITEM.name} />
+        </div>
         <div className="floaty photo" style={{ left: "13%", bottom: "22%" }}><img src="/assets/ingredients/tomato.webp" alt="" /></div>
         <div className="floaty photo" style={{ left: "24%", bottom: "8%" }}><img src="/assets/ingredients/egg.webp" alt="" /></div>
         <div className="floaty photo" style={{ right: "14%", bottom: "20%" }}><img src="/assets/ingredients/cucumber.webp" alt="" /></div>
         <div className="floaty photo" style={{ right: "24%", bottom: "6%" }}><img src="/assets/ingredients/chicken.webp" alt="" /></div>
         <div className="floaty photo" style={{ left: "6%", bottom: "42%" }}><img src="/assets/ingredients/corn.webp" alt="" /></div>
         <div className="floaty photo wide" style={{ right: "4%", bottom: "44%" }}><img src="/assets/ingredients/mango.webp" alt="" /></div>
-        <div className="note hand" style={{ left: "6%", bottom: "6%" }}>
+        <div className="note hand" style={{ left: "8%", bottom: "2%" }}>
           scroll for the menu
           <svg width="40" height="50" viewBox="0 0 40 50"><path d="M20 2c-6 14 8 22 0 44M10 36l10 10 10-10" stroke="currentColor" strokeWidth="2.5" fill="none" strokeLinecap="round" /></svg>
         </div>
-        <div className="note hand" style={{ right: "5%", bottom: "8%", transform: "rotate(-6deg)" }}>tossed fresh,<br />never sad ♡</div>
+        <div className="note hand" style={{ right: "7%", bottom: "3%", transform: "rotate(-6deg)" }}>tossed fresh,<br />never sad ♡</div>
       </section>
 
       {/* STORY */}
       <section className="story" id="story">
-        <div className="polaroid" style={{ right: "4%", top: "34vh" }}>
+        <div className="polaroid" style={{ left: "6%", top: "34vh" }}>
           <div className="tape" />
           <div className="ph"><FoodArt item={MENU.find((m) => m.id === "sriracha-wrap")!} /></div>
           <div className="cap hand">lunch, sorted.</div>
