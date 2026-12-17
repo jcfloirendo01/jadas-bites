@@ -253,26 +253,16 @@ export type NewOrder = {
   total: number;
 };
 
-// saves the customer (by phone) and the order, then emails the owner; an email failure doesn't fail the order
+// saves the order, then emails the owner; an email failure doesn't fail the order
 // QR orders get their own id and a secret confirm key: the key goes only into the owner's email, as the Confirm link
 export type QrPayment = { ref: string; receipt?: Buffer; id: string; confirm_token: string; confirm_url: string };
 
 export async function saveOrder(order: NewOrder, qr?: QrPayment): Promise<{ ok: true } | { ok: false; error: string }> {
   const supabase = await createClient();
 
-  const { data: existing } = await supabase.from("customers").select("id").eq("phone", order.customer_phone).maybeSingle();
-  let customer_id: string | null = existing?.id ?? null;
-  if (!customer_id) {
-    const { data: newCustomer } = await supabase
-      .from("customers")
-      .insert({ name: order.customer_name, phone: order.customer_phone, address: order.customer_address })
-      .select("id")
-      .single();
-    customer_id = newCustomer?.id ?? null;
-  }
-
+  // each order keeps the customer's name, phone and address; repeat buyers show up by phone in the orders table
   const extra = qr ? { id: qr.id, confirm_token: qr.confirm_token, status: "awaiting_payment" } : { status: "new" };
-  const { error } = await supabase.from("orders").insert({ customer_id, ...order, ...extra });
+  const { error } = await supabase.from("orders").insert({ ...order, ...extra });
   if (error) {
     console.error("Order insert error:", error);
     return { ok: false, error: "Failed to save order" };
