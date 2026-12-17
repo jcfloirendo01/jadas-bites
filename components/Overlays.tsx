@@ -111,6 +111,7 @@ export function ItemModal() {
 }
 
 type Status = "idle" | "loading" | "done" | "error";
+const WAIT_KEY = "jb-wait-payment";
 
 export function CartDrawer() {
   const { open, setOpen, lines, setQty, total, clear } = useCart();
@@ -118,10 +119,31 @@ export function CartDrawer() {
   const [zone, setZone] = useState<"gran_seville" | "banlic" | "other">("gran_seville");
   const [pay, setPay] = useState<"cash" | "gcash" | "gcash_qr">("cash");
   const [ref, setRef] = useState("");
-  const [paidQr, setPaidQr] = useState(false);
   const [status, setStatus] = useState<Status>("idle");
   const [err, setErr] = useState("");
+  // a GCash QR order waiting for the owner to confirm the payment; kept across reloads for a day
+  const [wait, setWait] = useState<{ id: string; name: string; phone: string; at: number } | null>(null);
+  const [confirmed, setConfirmed] = useState(false);
   useEsc(() => setOpen(false), open);
+  useEffect(() => {
+    try {
+      const w = JSON.parse(localStorage.getItem(WAIT_KEY) || "null");
+      if (w?.id && Date.now() - w.at < 24 * 3600e3) { setWait(w); setOpen(true); } else localStorage.removeItem(WAIT_KEY);
+    } catch {}
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  // ask every 5 seconds whether the owner has confirmed it; the screen switches by itself
+  useEffect(() => {
+    if (!wait || confirmed) return;
+    let stop = false;
+    const check = async () => {
+      const r = await fetch(`/api/orders/status?id=${wait.id}`, { cache: "no-store" }).then((x) => x.json()).catch(() => null);
+      if (!stop && r?.status === "paid") { setConfirmed(true); localStorage.removeItem(WAIT_KEY); }
+    };
+    check();
+    const t = setInterval(check, 5000);
+    return () => { stop = true; clearInterval(t); };
+  }, [wait, confirmed]);
+  const doneWaiting = () => { setWait(null); setConfirmed(false); localStorage.removeItem(WAIT_KEY); setOpen(false); };
   useEffect(() => { if (open && status === "done") setStatus("idle"); }, [open]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // keep the sheet mounted while it pulls back up, then unmount
@@ -157,7 +179,13 @@ export function CartDrawer() {
       });
       const json = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(json.error || "Something went wrong");
-      setPaidQr(pay === "gcash_qr"); setStatus("done"); clear(); setRef("");
+      if (pay === "gcash_qr" && json.id) {
+        const w = { id: json.id, name: f.name.trim().split(" ")[0], phone: f.phone.trim(), at: Date.now() };
+        localStorage.setItem(WAIT_KEY, JSON.stringify(w));
+        setWait(w); setConfirmed(false); setStatus("idle"); clear(); setRef("");
+        return;
+      }
+      setStatus("done"); clear(); setRef("");
     } catch (e) {
       setStatus("error"); setErr(e instanceof Error ? e.message : "Something went wrong");
     }
@@ -172,12 +200,27 @@ export function CartDrawer() {
         <button className="close" onClick={() => setOpen(false)} aria-label="Close">✕</button>
         <header><h3 className="display">Your bag</h3></header>
         <div className="body" data-lenis-prevent>
-          {status === "done" ? (
+          {wait ? (
             <div className="success">
-              <div className="display">{paidQr ? "Payment sent!" : "Order in!"}</div>
-              {paidQr
-                ? <p>Thanks, {f.name.split(" ")[0]}! We got your GCash payment details. We&apos;ll check it, toss your order fresh and confirm with you at {f.phone} shortly.</p>
-                : <p>Thanks, {f.name.split(" ")[0]}! We&apos;re tossing it fresh. We&apos;ll confirm with you at {f.phone} shortly.</p>}
+              {confirmed ? (
+                <>
+                  <div className="display">Payment confirmed!</div>
+                  <p>Thanks, {wait.name}! We&apos;re tossing your order fresh and will text you at {wait.phone} about delivery.</p>
+                  <button className="pill dark" onClick={doneWaiting}>Back to the menu</button>
+                </>
+              ) : (
+                <>
+                  <div className="display">Thanks!</div>
+                  <div className="wait-pill" role="status">Waiting for Jada&apos;s Bites to confirm your payment…</div>
+                  <p>This page updates by itself once we&apos;ve checked your payment in GCash. We&apos;ll also text you at {wait.phone}.</p>
+                  <button className="pill dark" onClick={() => setOpen(false)}>Back to the menu</button>
+                </>
+              )}
+            </div>
+          ) : status === "done" ? (
+            <div className="success">
+              <div className="display">Order in!</div>
+              <p>Thanks, {f.name.split(" ")[0]}! We&apos;re tossing it fresh. We&apos;ll confirm with you at {f.phone} shortly.</p>
               <button className="pill dark" onClick={() => setOpen(false)}>Back to the menu</button>
             </div>
           ) : lines.length === 0 ? (
@@ -241,7 +284,7 @@ export function CartDrawer() {
             </>
           )}
         </div>
-        {status !== "done" && lines.length > 0 && (
+        {!wait && status !== "done" && lines.length > 0 && (
           <footer>
             {err && <div className="err">{err}</div>}
             <div className="tot"><span style={{ fontWeight: 700 }}>Total</span><span className="display">{peso(total)}</span></div>

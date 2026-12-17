@@ -44,6 +44,7 @@ export async function sendEmailAlert(order: {
   delivery_zone: string;
   payment_method: string;
   payment_ref?: string;
+  confirm_url?: string;
 }) {
   const recipients = getOrderEmailRecipients();
 
@@ -72,7 +73,7 @@ export async function sendEmailAlert(order: {
 
   const itemText = order.items.map((item) => `- ${item.quantity}x ${item.product_name}`).join("\n");
   const zone = order.delivery_zone === "gran_seville" ? "Gran Seville" : order.delivery_zone;
-  const pay = order.payment_ref ? `GCash QR, paid (ref ${order.payment_ref}): check it in GCash` : order.payment_method === "gcash" ? "GCash" : "Cash";
+  const pay = order.payment_ref ? `GCash QR, ref ${order.payment_ref}: check it in GCash, then confirm` : order.payment_method === "gcash" ? "GCash" : "Cash";
   const subject = `New Order - ${order.customer_name}`;
   const notes = order.notes?.trim();
   const text = [
@@ -88,6 +89,7 @@ export async function sendEmailAlert(order: {
     itemText,
     "",
     `Total: PHP ${order.total}`,
+    order.confirm_url ? `Confirm the payment (only after you see it in GCash): ${order.confirm_url}` : "",
     notes ? `Notes: ${notes}` : "",
   ]
     .filter(Boolean)
@@ -167,6 +169,14 @@ export async function sendEmailAlert(order: {
                       </tr>
                     </table>
                     ${
+                      order.confirm_url
+                        ? `<div style="margin-top: 16px; background: #fffaf1; border: 1px solid #efe0bd; border-radius: 14px; padding: 16px; text-align: center;">
+                            <div style="color: #4b432f; font-size: 14px; line-height: 1.6;">Open GCash and look for <b>PHP ${order.total}</b> with ref <b>${escapeHtml(order.payment_ref ?? "")}</b>. Only when you see it:</div>
+                            <a href="${escapeHtml(order.confirm_url)}" style="display: inline-block; margin-top: 12px; background: #2f5d34; color: #ffffff; text-decoration: none; font-weight: 800; font-size: 15px; padding: 12px 22px; border-radius: 999px;">Confirm payment</a>
+                          </div>`
+                        : ""
+                    }
+                    ${
                       notes
                         ? `<div style="margin-top: 16px; background: #f7f1e6; border: 1px solid #ead9bc; border-radius: 14px; padding: 16px;">
                             <div style="color: #8a6a26; font-size: 12px; font-weight: 700; letter-spacing: 1px; text-transform: uppercase;">Customer notes</div>
@@ -241,7 +251,10 @@ export type NewOrder = {
 };
 
 // saves the customer (by phone) and the order, then emails the owner; an email failure doesn't fail the order
-export async function saveOrder(order: NewOrder, payment_ref?: string): Promise<{ ok: true } | { ok: false; error: string }> {
+// QR orders get their own id and a secret confirm key: the key goes only into the owner's email, as the Confirm link
+export type QrPayment = { ref: string; id: string; confirm_token: string; confirm_url: string };
+
+export async function saveOrder(order: NewOrder, qr?: QrPayment): Promise<{ ok: true } | { ok: false; error: string }> {
   const supabase = await createClient();
 
   const { data: existing } = await supabase.from("customers").select("id").eq("phone", order.customer_phone).maybeSingle();
@@ -255,14 +268,15 @@ export async function saveOrder(order: NewOrder, payment_ref?: string): Promise<
     customer_id = newCustomer?.id ?? null;
   }
 
-  const { error } = await supabase.from("orders").insert({ customer_id, ...order, status: "new" });
+  const extra = qr ? { id: qr.id, confirm_token: qr.confirm_token, status: "awaiting_payment" } : { status: "new" };
+  const { error } = await supabase.from("orders").insert({ customer_id, ...order, ...extra });
   if (error) {
     console.error("Order insert error:", error);
     return { ok: false, error: "Failed to save order" };
   }
 
   try {
-    await sendEmailAlert({ ...order, payment_ref });
+    await sendEmailAlert({ ...order, payment_ref: qr?.ref, confirm_url: qr?.confirm_url });
   } catch (e) {
     console.error("Email send error:", e);
   }

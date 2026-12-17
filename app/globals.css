@@ -464,6 +464,9 @@ body, .story, .cat, .how, .big, .foot, .hero .hill {
 .qr-pay img { width: min(220px, 100%); height: auto; border-radius: 10px; background: #fff; }
 .qr-pay p { font-size: 14px; line-height: 1.45; }
 .qr-pay label { width: 100%; text-align: left; }
+.wait-pill { display: inline-flex; align-items: center; gap: 8px; margin: 14px auto 0; padding: 8px 14px; border-radius: 999px; background: #e3f5d8; color: var(--forest); font-weight: 700; font-size: 14px; }
+.wait-pill::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: currentColor; animation: wait-blink 1.2s ease-in-out infinite; }
+@keyframes wait-blink { 50% { opacity: .25; } }
 .drawer footer { padding: 18px 26px 24px; border-top: 2px dashed #01390033; background: var(--lime); }
 .drawer footer .tot { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 12px; }
 .drawer footer .tot .display { font-size: 44px; }

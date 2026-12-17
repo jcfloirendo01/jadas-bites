@@ -1,3 +1,4 @@
+import { randomBytes, randomUUID } from "node:crypto";
 import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase-server";
 import { buildOrderItems } from "@/lib/order.ts";
@@ -23,6 +24,13 @@ export async function POST(req: NextRequest) {
   const built = buildOrderItems(body.items);
   if ("error" in built) return NextResponse.json({ error: built.error }, { status: 400 });
 
+  const qr = paidByQr
+    ? (() => {
+        const id = randomUUID(), confirm_token = randomBytes(24).toString("hex");
+        return { ref, id, confirm_token, confirm_url: `${req.nextUrl.origin}/confirm?id=${id}&k=${confirm_token}` };
+      })()
+    : undefined;
+
   const saved = await saveOrder({
     customer_name,
     customer_phone,
@@ -32,10 +40,11 @@ export async function POST(req: NextRequest) {
     notes: paidByQr ? [notes, `Paid by GCash QR, ref ${ref}`].filter(Boolean).join(" · ") : notes ?? null,
     items: built.items,
     total: built.total,
-  }, paidByQr ? ref : undefined);
+  }, qr);
   if (!saved.ok) return NextResponse.json({ error: saved.error }, { status: 500 });
 
-  return NextResponse.json({ ok: true }, { status: 201 });
+  // the customer's screen uses the id to wait for the owner's confirmation (never the confirm key)
+  return NextResponse.json({ ok: true, id: qr?.id }, { status: 201 });
 }
 
 export async function GET() {
