@@ -44,6 +44,7 @@ export async function sendEmailAlert(order: {
   delivery_zone: string;
   payment_method: string;
   payment_ref?: string;
+  receipt?: Buffer;
   confirm_url?: string;
 }) {
   const recipients = getOrderEmailRecipients();
@@ -72,8 +73,8 @@ export async function sendEmailAlert(order: {
     .join("");
 
   const itemText = order.items.map((item) => `- ${item.quantity}x ${item.product_name}`).join("\n");
-  const zone = order.delivery_zone === "gran_seville" ? "Gran Seville" : order.delivery_zone;
-  const pay = order.payment_ref ? `GCash QR, ref ${order.payment_ref}: check it in GCash, then confirm` : order.payment_method === "gcash" ? "GCash" : "Cash";
+  const zone = order.delivery_zone === "cabuyao_free" ? "Cabuyao, Laguna: FREE delivery (500 php+)" : order.delivery_zone === "rider_app" ? "Rider app (customer pays fee)" : order.delivery_zone === "gran_seville" ? "Gran Seville" : order.delivery_zone;
+  const pay = order.receipt ? "QR, receipt attached: check it in GCash or your bank, then confirm" : order.payment_ref ? `GCash QR, ref ${order.payment_ref}: check it in GCash, then confirm` : order.payment_method === "gcash" ? "GCash" : "Cash";
   const subject = `New Order - ${order.customer_name}`;
   const notes = order.notes?.trim();
   const text = [
@@ -171,7 +172,7 @@ export async function sendEmailAlert(order: {
                     ${
                       order.confirm_url
                         ? `<div style="margin-top: 16px; background: #fffaf1; border: 1px solid #efe0bd; border-radius: 14px; padding: 16px; text-align: center;">
-                            <div style="color: #4b432f; font-size: 14px; line-height: 1.6;">Open GCash and look for <b>PHP ${order.total}</b> with ref <b>${escapeHtml(order.payment_ref ?? "")}</b>. Only when you see it:</div>
+                            <div style="color: #4b432f; font-size: 14px; line-height: 1.6;">${order.receipt ? `Open the attached receipt, then look for <b>PHP ${order.total}</b> in GCash.` : `Open GCash and look for <b>PHP ${order.total}</b> with ref <b>${escapeHtml(order.payment_ref ?? "")}</b>.`} Only when you see it:</div>
                             <a href="${escapeHtml(order.confirm_url)}" style="display: inline-block; margin-top: 12px; background: #2f5d34; color: #ffffff; text-decoration: none; font-weight: 800; font-size: 15px; padding: 12px 22px; border-radius: 999px;">Confirm payment</a>
                           </div>`
                         : ""
@@ -213,6 +214,7 @@ export async function sendEmailAlert(order: {
       subject,
       text,
       html,
+      attachments: order.receipt ? [{ filename: "receipt.jpg", content: order.receipt, contentType: "image/jpeg" }] : undefined,
     });
     console.log("Order email sent:", info.accepted);
     return;
@@ -233,6 +235,7 @@ export async function sendEmailAlert(order: {
       subject,
       text,
       html,
+      attachments: order.receipt ? [{ filename: "receipt.jpg", content: order.receipt.toString("base64") }] : undefined,
     }),
   });
 
@@ -252,7 +255,7 @@ export type NewOrder = {
 
 // saves the customer (by phone) and the order, then emails the owner; an email failure doesn't fail the order
 // QR orders get their own id and a secret confirm key: the key goes only into the owner's email, as the Confirm link
-export type QrPayment = { ref: string; id: string; confirm_token: string; confirm_url: string };
+export type QrPayment = { ref: string; receipt?: Buffer; id: string; confirm_token: string; confirm_url: string };
 
 export async function saveOrder(order: NewOrder, qr?: QrPayment): Promise<{ ok: true } | { ok: false; error: string }> {
   const supabase = await createClient();
@@ -276,7 +279,7 @@ export async function saveOrder(order: NewOrder, qr?: QrPayment): Promise<{ ok: 
   }
 
   try {
-    await sendEmailAlert({ ...order, payment_ref: qr?.ref, confirm_url: qr?.confirm_url });
+    await sendEmailAlert({ ...order, payment_ref: qr?.ref, receipt: qr?.receipt, confirm_url: qr?.confirm_url });
   } catch (e) {
     console.error("Email send error:", e);
   }

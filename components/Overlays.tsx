@@ -113,12 +113,31 @@ export function ItemModal() {
 type Status = "idle" | "loading" | "done" | "error";
 const WAIT_KEY = "jb-wait-payment";
 
+// shrinks a receipt photo or screenshot to a JPEG of at most 1600 px, small enough to email
+async function shrinkReceipt(file: File): Promise<string> {
+  const url = URL.createObjectURL(file);
+  try {
+    const img = new Image();
+    img.src = url;
+    await img.decode();
+    const s = Math.min(1, 1600 / Math.max(img.naturalWidth, img.naturalHeight));
+    const c = document.createElement("canvas");
+    c.width = Math.round(img.naturalWidth * s); c.height = Math.round(img.naturalHeight * s);
+    c.getContext("2d")!.drawImage(img, 0, 0, c.width, c.height);
+    return c.toDataURL("image/jpeg", 0.82);
+  } finally {
+    URL.revokeObjectURL(url);
+  }
+}
+const FREE_MIN = 500; // pesos: free delivery in Cabuyao from this order total
+
 export function CartDrawer() {
   const { open, setOpen, lines, setQty, total, clear } = useCart();
-  const [f, setF] = useState({ name: "", phone: "", address: "", notes: "" });
-  const [zone, setZone] = useState<"gran_seville" | "banlic" | "other">("gran_seville");
-  const [pay, setPay] = useState<"cash" | "gcash" | "gcash_qr">("cash");
-  const [ref, setRef] = useState("");
+  const [f, setF] = useState({ name: "", phone: "", house: "", street: "", barangay: "", city: "", notes: "" });
+    const [ref, setRef] = useState("");
+    // proof of payment: the reference number, or a photo/screenshot of the receipt (GCash or any bank app)
+    const [proof, setProof] = useState<"ref" | "receipt">("ref");
+    const [receipt, setReceipt] = useState<string | null>(null);
   const [status, setStatus] = useState<Status>("idle");
   const [err, setErr] = useState("");
   // a GCash QR order waiting for the owner to confirm the payment; kept across reloads for a day
@@ -157,19 +176,33 @@ export function CartDrawer() {
   }, [open]);
   if (!shown) return null;
 
-  const refOk = pay !== "gcash_qr" || /^[A-Za-z0-9]{6,20}$/.test(ref.replace(/\s+/g, ""));
-  const valid = lines.length > 0 && f.name.trim() && f.phone.trim().length >= 7 && f.address.trim() && refOk;
+  const refOk = /^[A-Za-z0-9]{6,20}$/.test(ref.replace(/\s+/g, ""));
+  // free delivery in Cabuyao, Laguna for orders of 500 php or more
+  const inCabuyao = /\b[ck]abuyao\b/i.test(f.city);
+  const freeDelivery = inCabuyao && total >= FREE_MIN;
+  // Philippine mobile: 11 digits starting with 09
+  const phoneOk = /^09\d{9}$/.test(f.phone);
+  const missing = [!f.name.trim() && "name", !f.phone && "mobile number", !f.house.trim() && "house no.", !f.street.trim() && "street", !f.barangay.trim() && "barangay", !f.city.trim() && "city"].filter(Boolean);
+  // one line for the order and the email: "12 Rizal St., Brgy. Banlic, Cabuyao"
+  const address = `${f.house.trim()} ${f.street.trim()}, Brgy. ${f.barangay.trim().replace(/^(brgy\.?|barangay)\s*/i, "")}, ${f.city.trim()}`;
+  const proofOk = proof === "ref" ? refOk : !!receipt;
+  const valid = lines.length > 0 && missing.length === 0 && phoneOk && proofOk;
 
   async function submit() {
-    if (!valid) { setErr(refOk ? "Please fill in your name, phone and address." : "Please type the GCash reference number from your receipt."); return; }
+    if (!valid) {
+      setErr(missing.length ? `Please fill in your ${missing.join(", ").replace(/, ([^,]*)$/, " and $1")}.`
+        : !phoneOk ? "Please type an 11-digit mobile number starting with 09."
+        : proof === "ref" ? "Please type the GCash reference number from your receipt." : "Please upload a photo or screenshot of your receipt.");
+      return;
+    }
     setStatus("loading"); setErr("");
     try {
       const res = await fetch("/api/orders", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          customer_name: f.name.trim(), customer_phone: f.phone.trim(), customer_address: f.address.trim(),
-          notes: f.notes.trim() || null, delivery_zone: zone, payment_method: pay, payment_ref: pay === "gcash_qr" ? ref : null, total,
+          customer_name: f.name.trim(), customer_phone: f.phone.trim(), customer_address: address,
+          notes: f.notes.trim() || null, payment_method: "gcash_qr", payment_ref: proof === "ref" ? ref : null, payment_receipt: proof === "receipt" ? receipt : null, total,
           items: lines.map((l) => ({
             product_id: l.itemId, product_name: lineLabel(l), quantity: l.qty,
             unit_price: lineUnit(l), subtotal: lineUnit(l) * l.qty,
@@ -179,13 +212,13 @@ export function CartDrawer() {
       });
       const json = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(json.error || "Something went wrong");
-      if (pay === "gcash_qr" && json.id) {
+      if (json.id) {
         const w = { id: json.id, name: f.name.trim().split(" ")[0], phone: f.phone.trim(), at: Date.now() };
         localStorage.setItem(WAIT_KEY, JSON.stringify(w));
-        setWait(w); setConfirmed(false); setStatus("idle"); clear(); setRef("");
+        setWait(w); setConfirmed(false); setStatus("idle"); clear(); setRef(""); setReceipt(null);
         return;
       }
-      setStatus("done"); clear(); setRef("");
+      setStatus("done"); clear(); setRef(""); setReceipt(null);
     } catch (e) {
       setStatus("error"); setErr(e instanceof Error ? e.message : "Something went wrong");
     }
@@ -257,28 +290,45 @@ export function CartDrawer() {
 
               <div className="form">
                 <h6>Deliver to</h6>
-                <label>Name<input value={f.name} onChange={set("name")} autoComplete="name" /></label>
-                <label>Mobile number<input value={f.phone} onChange={set("phone")} inputMode="tel" autoComplete="tel" placeholder="09XX XXX XXXX" /></label>
-                <label>Address<textarea rows={2} value={f.address} onChange={set("address")} autoComplete="street-address" placeholder="House no., street, subdivision" /></label>
-                <label>Area</label>
-                <div className="chips">
-                  {([["gran_seville", "Gran Seville"], ["banlic", "Banlic"], ["other", "Other area"]] as const).map(([v, t]) => (
-                    <button key={v} className={`chip ${zone === v ? "on" : ""}`} onClick={() => setZone(v)}>{t}</button>
-                  ))}
+                <label><span>Name <span className="req" aria-hidden="true">*</span></span><input value={f.name} onChange={set("name")} autoComplete="name" required aria-required="true" /></label>
+                <label><span>Mobile number <span className="req" aria-hidden="true">*</span></span><input value={f.phone} onChange={(e) => setF({ ...f, phone: e.target.value.replace(/\D/g, "").replace(/^63/, "0").slice(0, 11) })} type="tel" inputMode="numeric" pattern="[0-9]*" maxLength={11} autoComplete="tel" placeholder="09XXXXXXXXX" required aria-required="true" /></label>
+                <div className="addr">
+                  <label><span>House no. <span className="req" aria-hidden="true">*</span></span><input value={f.house} onChange={set("house")} maxLength={40} autoComplete="address-line1" placeholder="Blk 5 Lot 12" required aria-required="true" /></label>
+                  <label><span>Street <span className="req" aria-hidden="true">*</span></span><input value={f.street} onChange={set("street")} maxLength={80} autoComplete="address-line2" placeholder="Street or subdivision" required aria-required="true" /></label>
+                  <label><span>Barangay <span className="req" aria-hidden="true">*</span></span><input value={f.barangay} onChange={set("barangay")} maxLength={60} autoComplete="address-level3" required aria-required="true" /></label>
+                  <label><span>City <span className="req" aria-hidden="true">*</span></span><input value={f.city} onChange={set("city")} maxLength={60} autoComplete="address-level2" placeholder="City or town" required aria-required="true" /></label>
                 </div>
-                <label>Payment</label>
-                <div className="chips">
-                  {([["cash", "Cash on delivery"], ["gcash", "GCash"], ["gcash_qr", "Pay now with GCash QR"]] as const).map(([v, t]) => (
-                    <button key={v} className={`chip ${pay === v ? "on" : ""}`} onClick={() => setPay(v)}>{t}</button>
-                  ))}
-                </div>
-                {pay === "gcash_qr" && (
+                {freeDelivery
+                  ? <p className="hint free"><b><i>Free delivery anywhere in Cabuyao, Laguna!</i></b></p>
+                  : <p className="hint">
+                      <b><i>Free delivery anywhere in Cabuyao, Laguna (minimum spend of 500 php).</i></b>{" "}
+                      {inCabuyao && <>Add {peso(FREE_MIN - total)} more to get it. </>}
+                      We deliver anywhere in Luzon by Lalamove or a similar rider app, and the delivery fee is paid by you.
+                    </p>}
+                <label>Payment: GCash QR</label>
                   <div className="qr-pay">
                     <img src="/assets/gcash-qr.webp" alt="Jada's Bites GCash QR code" width={780} height={1000} />
-                    <p>Scan with GCash and pay <b>{peso(total)}</b>, then type the reference number from your GCash receipt.</p>
-                    <label>GCash reference number<input value={ref} onChange={(e) => setRef(e.target.value)} inputMode="numeric" autoComplete="off" placeholder="13-digit Ref No." /></label>
+                    <p>Scan with GCash or your bank app and pay <b>{peso(total)}</b>, then type the reference number or upload your receipt.</p>
+                    <div className="chips">
+                      {([["ref", "Type reference no."], ["receipt", "Upload receipt"]] as const).map(([v, t]) => (
+                        <button key={v} type="button" className={`chip ${proof === v ? "on" : ""}`} onClick={() => setProof(v)}>{t}</button>
+                      ))}
+                    </div>
+                    {proof === "ref" ? (
+                      <label>GCash reference number<input value={ref} onChange={(e) => setRef(e.target.value)} inputMode="numeric" autoComplete="off" placeholder="13-digit Ref No." /></label>
+                    ) : (
+                      <label className="receipt">
+                        {receipt ? <img src={receipt} alt="Your receipt" /> : <span className="pick">Tap to choose a photo or screenshot</span>}
+                        {receipt && <span className="pick">Tap to change</span>}
+                        <input type="file" accept="image/*" onChange={async (e) => {
+                          const file = e.target.files?.[0];
+                          if (!file) return;
+                          try { setReceipt(await shrinkReceipt(file)); setErr(""); }
+                          catch { setReceipt(null); setErr("That file couldn't be opened. Please choose a photo or screenshot."); }
+                        }} />
+                      </label>
+                    )}
                   </div>
-                )}
                 <label>Notes (optional)<textarea rows={2} value={f.notes} onChange={set("notes")} placeholder="No tomatoes, dressing on the side, delivery time…" /></label>
               </div>
             </>
@@ -289,7 +339,7 @@ export function CartDrawer() {
             {err && <div className="err">{err}</div>}
             <div className="tot"><span style={{ fontWeight: 700 }}>Total</span><span className="display">{peso(total)}</span></div>
             <button className="pill dark" disabled={status === "loading"} onClick={submit}>
-              {status === "loading" ? "Sending…" : pay === "gcash_qr" ? "I've paid" : "Place order"}
+              {status === "loading" ? "Sending…" : "I've paid"}
             </button>
           </footer>
         )}

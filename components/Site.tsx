@@ -529,7 +529,7 @@ function Page() {
         <div className="steps">
           {[
             ["Pick", "Choose your bowl, wrap, sando or snack. Load it up with add-ons."],
-            ["Pay", "Cash or GCash on delivery. No accounts, no apps, no hassle."],
+            ["Pay", "Scan our GCash QR and you're done. Free delivery anywhere in Cabuyao, Laguna (minimum spend of 500 php)."],
             ["Munch", "We toss it fresh and bring it to your door. You just eat your greens."],
           ].map(([t, d], i) => (
             <div className="step kraft" key={t}>
@@ -725,13 +725,16 @@ function Footer() {
             <li>Salad Bowls · Pasta Bowls</li>
             <li>Salad Wraps · Sandwiches</li>
             <li>Overnight Oats · Sticky Rice</li>
-            <li style={{ marginTop: 12 }}>Pay with Cash or GCash</li>
+            <li style={{ marginTop: 12 }}>Pay with GCash QR</li>
           </ul>
         </div>
         <div>
           <h5>Say hi</h5>
-          <p>Cabuyao, Laguna</p>
-          <p>Delivery around Gran Seville &amp; nearby</p>
+          <p>Questions or inquiries? Reach us at:</p>
+          <p className="contact"><a href="tel:+639760920033">0976 092 0033</a></p>
+          <p className="contact"><a href="mailto:jadasbites.support@gmail.com">jadasbites.support@gmail.com</a></p>
+          <p style={{ marginTop: 12 }}>Cabuyao, Laguna</p>
+          <p>Free delivery in Cabuyao, Laguna (min. spend 500 php) · anywhere in Luzon by rider app</p>
           {messenger && <p style={{ marginTop: 16 }}><a className="pill" href={messenger} target="_blank" rel="noreferrer">Message us</a></p>}
         </div>
       </div>

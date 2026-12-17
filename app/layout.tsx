@@ -8,7 +8,7 @@ const hand = Nothing_You_Could_Do({ subsets: ["latin"], weight: "400", variable:
 
 export const metadata: Metadata = {
   title: "Jada's Bites — Salad Bowls, Wraps, Sandos & Healthy Snacks",
-  description: "Fresh salad bowls, pasta bowls, salad wraps, sandwiches and overnight oats. Order online for delivery — cash or GCash.",
+  description: "Fresh salad bowls, pasta bowls, salad wraps, sandwiches and overnight oats. Order online and pay by GCash. Free delivery in Cabuyao, Laguna on orders of 500 php or more.",
   icons: { icon: "/assets/logo-icon.png", apple: "/assets/logo-icon.png" },
 };
 
