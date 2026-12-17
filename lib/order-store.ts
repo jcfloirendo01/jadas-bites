@@ -209,7 +209,7 @@ export async function sendEmailAlert(order: {
     });
 
     const info = await transporter.sendMail({
-      from: process.env.EMAIL_FROM?.trim() || gmail.user,
+      from: process.env.EMAIL_FROM?.trim() || { name: "Jada's Bites", address: gmail.user },
       to: recipients,
       subject,
       text,
