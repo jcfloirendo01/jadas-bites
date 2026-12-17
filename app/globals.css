@@ -45,7 +45,7 @@ a { color: inherit; }
 
 /* ── Crumpled paper texture over everything ────────────────── */
 .paper { display: none; }
-body, .story, .cat, .how, .big, .foot, .hero .hill, .preloader {
+body, .story, .cat, .how, .big, .foot, .hero .hill {
   background-image: var(--tex);
   background-size: 512px 512px;
   background-blend-mode: multiply;
@@ -54,13 +54,19 @@ body, .story, .cat, .how, .big, .foot, .hero .hill, .preloader {
 
 /* ── Preloader ─────────────────────────────────────────────── */
 .preloader {
-  position: fixed; inset: 0; z-index: 200; background-color: var(--lime);
+  position: fixed; inset: 0; z-index: 200; color: var(--lime);
   display: grid; place-items: center; text-align: center;
 }
-.preloader img { width: 140px; border-radius: 22%; animation: bob 1s var(--wave) infinite alternate; }
-.preloader .display { font-size: 28px; margin-top: 18px; }
-.preloader .count { font-size: 15vw; position: absolute; bottom: -2vw; right: 3vw; opacity: .12; }
-@keyframes bob { from { transform: translateY(0) rotate(-8deg); } to { transform: translateY(-18px) rotate(8deg); } }
+/* the logo tile's own green: at the end it shrinks and tilts into the hero badge */
+.preloader .pl-panel { position: absolute; left: 0; top: 0; width: 100%; height: 100%; background-color: #023900; /* the logo tile's exact green */ transform-origin: 50% 50%; }
+.preloader .pl-content { position: relative; }
+.preloader .pl-logo { margin: 0 auto; width: min(220px, 56vw); } /* the lettering only (no tile): the green screen itself is the tile */
+.preloader .pl-logo svg { display: block; width: 100%; height: auto; overflow: visible; fill: #b6fe00; }
+.preloader .pl-line { display: block; width: 220px; height: 22px; margin: 14px auto 0; overflow: visible; }
+.preloader .pl-line path { fill: none; stroke-width: 5; stroke-linecap: round; stroke-dasharray: 100; }
+.preloader .pl-line .track { stroke: var(--lime); opacity: .18; }
+.preloader .pl-line .ink { stroke: var(--lime); stroke-dashoffset: 100; }
+.preloader .display { font-size: 28px; margin-top: 44px; } /* room for the logo as it grows */
 
 /* ── Header ────────────────────────────────────────────────── */
 .top-note {
