@@ -491,7 +491,7 @@ function Page() {
           <span className="l"><span className="g">B</span></span><span className="o"><img className="g" src="/assets/hero-bowl.webp" alt={HERO_ITEM.name} /></span>{"WLS".split("").map((c) => <span className="l" key={c}><span className="g">{c}</span></span>)}
         </div>
         <div className="scrawl hand" style={{ left: "12%", bottom: "12%" }}>— every single one<br />made to order</div>
-        <div style={{ marginTop: "6vh" }}><a href="#menu" onClick={go("menu")} className="pill dark">Start your order →</a></div>
+        <div style={{ marginTop: "6vh" }}><a href="#menu" onClick={go("menu")} className="pill dark">Start your order</a></div>
       </section>
 
       <Footer />
