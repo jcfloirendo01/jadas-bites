@@ -116,11 +116,26 @@ export function CartDrawer() {
   const { open, setOpen, lines, setQty, total, clear } = useCart();
   const [f, setF] = useState({ name: "", phone: "", address: "", notes: "" });
   const [zone, setZone] = useState<"gran_seville" | "banlic" | "other">("gran_seville");
-  const [pay, setPay] = useState<"cash" | "gcash">("cash");
+  const [pay, setPay] = useState<"cash" | "gcash" | "online">("cash");
+  const [paidOnline, setPaidOnline] = useState(false);
   const [status, setStatus] = useState<Status>("idle");
   const [err, setErr] = useState("");
   useEsc(() => setOpen(false), open);
   useEffect(() => { if (open && status === "done") setStatus("idle"); }, [open]); // eslint-disable-line react-hooks/exhaustive-deps
+  // back from the PayMongo page: paid -> empty the bag and say thanks; cancelled -> reopen the bag as it was
+  useEffect(() => {
+    const q = new URLSearchParams(window.location.search);
+    const paid = q.get("paid") === "1", cancelled = q.get("pay") === "cancelled";
+    if (!paid && !cancelled) return;
+    window.history.replaceState(null, "", window.location.pathname);
+    let t2: ReturnType<typeof setTimeout> | undefined;
+    const t = setTimeout(() => { // after the saved bag has loaded
+      setOpen(true);
+      // a tick later, so opening the bag doesn't reset the thank-you back to the form
+      t2 = setTimeout(() => { if (paid) { clear(); setPaidOnline(true); setStatus("done"); } else setErr("Payment cancelled. Your bag is still here."); }, 0);
+    }, 0);
+    return () => { clearTimeout(t); clearTimeout(t2); };
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   // keep the sheet mounted while it pulls back up, then unmount
   const [shown, setShown] = useState(open);
@@ -139,7 +154,7 @@ export function CartDrawer() {
     if (!valid) { setErr("Please fill in your name, phone and address."); return; }
     setStatus("loading"); setErr("");
     try {
-      const res = await fetch("/api/orders", {
+      const res = await fetch(pay === "online" ? "/api/checkout" : "/api/orders", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -152,7 +167,9 @@ export function CartDrawer() {
           })),
         }),
       });
-      if (!res.ok) throw new Error((await res.json().catch(() => ({}))).error || "Something went wrong");
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(json.error || "Something went wrong");
+      if (pay === "online") { window.location.href = json.checkout_url; return; } // to PayMongo; the order is saved once they confirm the payment
       setStatus("done"); clear();
     } catch (e) {
       setStatus("error"); setErr(e instanceof Error ? e.message : "Something went wrong");
@@ -170,8 +187,10 @@ export function CartDrawer() {
         <div className="body" data-lenis-prevent>
           {status === "done" ? (
             <div className="success">
-              <div className="display">Order in!</div>
-              <p>Thanks, {f.name.split(" ")[0]}! We&apos;re tossing it fresh. We&apos;ll confirm with you at {f.phone} shortly.</p>
+              <div className="display">{paidOnline ? "Paid & in!" : "Order in!"}</div>
+              {paidOnline
+                ? <p>Thanks for paying online! We&apos;re tossing it fresh and will text you shortly to confirm delivery.</p>
+                : <p>Thanks, {f.name.split(" ")[0]}! We&apos;re tossing it fresh. We&apos;ll confirm with you at {f.phone} shortly.</p>}
               <button className="pill dark" onClick={() => setOpen(false)}>Back to the menu</button>
             </div>
           ) : lines.length === 0 ? (
@@ -219,7 +238,7 @@ export function CartDrawer() {
                 </div>
                 <label>Payment</label>
                 <div className="chips">
-                  {([["cash", "Cash on delivery"], ["gcash", "GCash"]] as const).map(([v, t]) => (
+                  {([["cash", "Cash on delivery"], ["gcash", "GCash"], ["online", "Pay now: GCash, Maya or card"]] as const).map(([v, t]) => (
                     <button key={v} className={`chip ${pay === v ? "on" : ""}`} onClick={() => setPay(v)}>{t}</button>
                   ))}
                 </div>
@@ -233,7 +252,7 @@ export function CartDrawer() {
             {err && <div className="err">{err}</div>}
             <div className="tot"><span style={{ fontWeight: 700 }}>Total</span><span className="display">{peso(total)}</span></div>
             <button className="pill dark" disabled={status === "loading"} onClick={submit}>
-              {status === "loading" ? "Sending…" : "Place order"}
+              {status === "loading" ? (pay === "online" ? "Opening payment…" : "Sending…") : pay === "online" ? "Pay now" : "Place order"}
             </button>
           </footer>
         )}
