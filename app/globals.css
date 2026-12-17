@@ -25,6 +25,9 @@ html { -webkit-text-size-adjust: 100%; overflow-x: clip; scrollbar-gutter: stabl
 html.lenis, html.lenis body { height: auto; }
 .lenis.lenis-smooth { scroll-behavior: auto !important; }
 .lenis.lenis-stopped { overflow: hidden; }
+/* phones/tablets: overflow:hidden on the page makes iOS re-measure its toolbars a moment after a pop-up opens, and the
+   pop-up jumps. Touch screens lock the background with touch rules instead (scrim swallows swipes, pop-up/bag scroll inside) */
+@media (hover: none), (pointer: coarse) { .lenis.lenis-stopped { overflow: visible; } .scrim, .drawer > header, .drawer > footer { touch-action: none; } .drawer > .body { overscroll-behavior: contain; } }
 body {
   background-color: var(--lime);
   color: var(--ink);
@@ -354,7 +357,7 @@ body, .story, .cat, .how, .big, .foot, .hero .hill, .preloader {
 .scrim { position: fixed; inset: 0; z-index: 120; background: #013900a6; animation: fade .3s; } /* no backdrop blur: blurring the whole page every frame made the pop-up lag on phones */
 @keyframes fade { from { opacity: 0 } }
 .modal {
-  position: fixed; z-index: 121; left: 50%; top: 50%; width: min(860px, 94vw); max-height: 92vh; overflow: auto;
+  position: fixed; z-index: 121; left: 50%; top: 50%; width: min(860px, 94vw); max-height: 92vh; max-height: 92dvh; overflow: auto; overscroll-behavior: contain; /* dvh: fits the visible area with the iPhone's browser bars showing */
   transform: translate(-50%, -50%); background: #fffdf6; color: var(--forest); border-radius: 10px;
   display: grid; grid-template-columns: 1fr 1.1fr; animation: pop-in .6s var(--wave) both;
 }
@@ -373,7 +376,7 @@ body, .story, .cat, .how, .big, .foot, .hero .hill, .preloader {
 .modal .right > :nth-child(4) { animation-delay: .29s; }
 .modal .right > :nth-child(5) { animation-delay: .34s; }
 .modal .right > :nth-child(n+6) { animation-delay: .39s; }
-@keyframes rise { from { transform: translateY(18px); opacity: 0; } }
+@keyframes rise { from { opacity: 0; } } /* fade in place: sliding up read as the pop-up starting low on tall phone pop-ups */
 .modal .close { animation: close-in .5s var(--wave) .3s both; }
 @keyframes close-in { from { scale: 0; rotate: -90deg; } }
 /* close: shrinks away in place with a small tip, while the backdrop fades */
