@@ -548,8 +548,10 @@ body, .story, .cat, .how, .big, .foot, .hero .hill, .preloader {
   .fave { top: -12px; right: 4px; width: 72px; height: 72px; } /* stays on screen next to a tilted full-width card */
   .bag-tag { width: 68px; font-size: 12px; padding: 16px 0 12px; right: 10px; } /* covers less of the content under it */
 
-  /* hero: bring the bowl up under the title instead of leaving an empty band */
-  .hero { min-height: 86svh; }
+  /* hero: compact like the inspiration's phone layout - logo line, title and a smaller bowl stacked close together,
+     the bowl still half-sunk into the dark curve as on desktop */
+  :root { --plate-w: 66vw; }
+  .hero { min-height: 74svh; padding-top: 9vh; }
   /* ingredients re-placed for the shorter hero: clear of the title, around the bowl's rim */
   .hero .floaty:has(img[src*="corn"]) { left: 3% !important; bottom: 26% !important; }
   .hero .floaty:has(img[src*="mango"]) { right: 2% !important; bottom: 28% !important; }
@@ -557,7 +559,7 @@ body, .story, .cat, .how, .big, .foot, .hero .hill, .preloader {
   .hero .floaty:has(img[src*="cucumber"]) { bottom: 14% !important; }
 
   /* story: note, kraft card and photo stacked with even gaps, nothing overlapping */
-  .story { display: flex; flex-direction: column; padding-top: calc(22vh + var(--plate-w) * .47 - 3vh); padding-bottom: 7vh; }
+  .story { display: flex; flex-direction: column; margin-top: -7vh; border-radius: 50% 50% 0 0 / 9vh 9vh 0 0; padding-top: calc(7vh + var(--plate-w) * .47 - 5vh); padding-bottom: 7vh; } /* curve meets the bowl's middle */
   .story-grid { gap: 56px; }
   .story .polaroid { position: relative; order: 2; align-self: center; right: auto; bottom: auto; margin-top: 130px; rotate: -4deg; } /* room for its scroll drift (it rises 160px as you scroll) */
 
