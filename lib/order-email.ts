@@ -19,12 +19,14 @@ const SITE = "https://jadas-bites.vercel.app";
 const C = { lime: "#b6fe00", forest: "#013900", cream: "#fbf6e8", yellow: "#ffdc13", kraft: "#c4955a", kraftInk: "#6b3d05", line: "#cfd8c4" };
 const DISPLAY = "'Barlow Condensed','Arial Narrow',Arial,sans-serif";
 const BODY = "'Inter Tight',Arial,Helvetica,sans-serif";
-const HAND = "'Nothing You Could Do','Comic Sans MS',cursive";
 
 function esc(value: string) {
   return value.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#039;");
 }
 const peso = (n: number) => `₱${n.toLocaleString("en-PH")}`;
+// fixed headings are pictures in the real fonts (see app/email-art); alt text shows if images are blocked
+const art = (site: string, file: string, alt: string, w: number, h: number) =>
+  `<img src="${site}/email-art/${file}.png" width="${w}" height="${h}" alt="${alt}" style="display:block;width:${w}px;max-width:100%;height:auto;border:0;font-family:${DISPLAY};font-size:${Math.round(h * 0.8)}px;font-weight:900;color:inherit;">`;
 const label = (t: string, color: string = C.kraftInk) =>
   `<div style="font-family:${BODY};font-size:11px;font-weight:700;letter-spacing:1.4px;text-transform:uppercase;color:${color};">${t}</div>`;
 
@@ -74,7 +76,7 @@ export function orderEmail(order: OrderEmail) {
           <div style="margin-top:8px;font-family:${BODY};font-size:14px;line-height:1.6;color:${C.forest};">
             ${order.receipt ? `Open the attached receipt, then look for <b>${peso(order.total)}</b> in GCash.` : `Open GCash and look for <b>${peso(order.total)}</b> with ref <b>${esc(order.payment_ref ?? "")}</b>.`} Only when you see it:
           </div>
-          <a href="${esc(order.confirm_url)}" style="display:inline-block;margin-top:14px;background:${C.forest};color:${C.lime};text-decoration:none;font-family:${DISPLAY};font-size:20px;font-weight:900;letter-spacing:.5px;text-transform:uppercase;padding:13px 30px;border-radius:999px;">Confirm payment</a>
+          <a href="${esc(order.confirm_url)}" style="display:inline-block;margin-top:14px;background:${C.forest};color:${C.lime};text-decoration:none;border-radius:999px;">${art(site, "confirm", "CONFIRM PAYMENT", 230, 48)}</a>
         </td></tr>
       </table>
     </td></tr>` : "";
@@ -95,7 +97,7 @@ export function orderEmail(order: OrderEmail) {
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="color-scheme" content="light only">
-<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@800;900&family=Inter+Tight:wght@400;700&family=Nothing+You+Could+Do&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;700&display=swap" rel="stylesheet">
 </head>
 <body style="margin:0;padding:0;background:${C.lime};">
 <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background:${C.lime};">
@@ -109,7 +111,7 @@ export function orderEmail(order: OrderEmail) {
         </td>
         <td valign="middle">
           ${label("Jada's Bites", C.lime)}
-          <div style="margin-top:2px;font-family:${DISPLAY};font-size:44px;line-height:1;font-weight:900;text-transform:uppercase;color:${C.lime};">New order!</div>
+          <div style="margin-top:4px;color:${C.lime};">${art(site, "new-order", "NEW ORDER!", 300, 48)}</div>
           <div style="margin-top:6px;font-family:${BODY};font-size:13px;color:${C.cream};">${esc(placed)}</div>
         </td>
       </tr></table>
@@ -144,13 +146,13 @@ export function orderEmail(order: OrderEmail) {
     </td></tr>
 
     <tr><td style="padding:18px 28px 0;">
-      <div style="font-family:${DISPLAY};font-size:26px;font-weight:900;text-transform:uppercase;color:${C.forest};">The order</div>
+      <div style="color:${C.forest};">${art(site, "the-order", "THE ORDER", 200, 30)}</div>
       <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="border-collapse:collapse;margin-top:4px;">${itemRows}</table>
     </td></tr>
 
     <tr><td style="padding:18px 28px 22px;">
       <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background:${C.forest};border-radius:18px;"><tr>
-        <td style="padding:16px 20px;font-family:${DISPLAY};font-size:20px;font-weight:800;text-transform:uppercase;color:${C.cream};">Total</td>
+        <td style="padding:16px 20px;color:${C.cream};">${art(site, "total", "TOTAL", 100, 26)}</td>
         <td align="right" style="padding:16px 20px;font-family:${DISPLAY};font-size:36px;font-weight:900;color:${C.lime};">${peso(order.total)}</td>
       </tr></table>
     </td></tr>
@@ -159,7 +161,7 @@ export function orderEmail(order: OrderEmail) {
     ${notesBlock}
 
     <tr><td align="center" style="padding:18px 28px 24px;border-top:2px dashed ${C.line};">
-      <div style="font-family:${HAND};font-size:20px;color:${C.forest};">Stay green, stay fed. ♡</div>
+      <div style="color:${C.forest};">${art(site, "sign-off", "Stay green, stay fed.", 300, 34).replace("display:block;", "display:block;margin:0 auto;")}</div>
       <div style="margin-top:6px;font-family:${BODY};font-size:12px;color:${C.forest};opacity:.7;">Sent automatically from the Jada's Bites order form.</div>
     </td></tr>
 
