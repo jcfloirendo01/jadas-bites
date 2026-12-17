@@ -360,7 +360,7 @@ body, .story, .cat, .how, .big, .foot, .hero .hill, .preloader {
 }
 /* open: the card pops up like a sticker slapped on the table, then its contents follow */
 @keyframes pop-in {
-  0% { transform: translate(-50%, calc(-50% + 24px)) rotate(-5deg) scale(.72); opacity: 0; } /* fixed 24px nudge: a % of a tall tablet pop-up started it far below the middle */
+  0% { transform: translate(-50%, -50%) rotate(-3deg) scale(.8); opacity: 0; } /* grows in place from the middle: no sliding up from below on any screen */
   35% { opacity: 1; }
   100% { transform: translate(-50%, -50%) rotate(0) scale(1); }
 }
@@ -376,11 +376,11 @@ body, .story, .cat, .how, .big, .foot, .hero .hill, .preloader {
 @keyframes rise { from { transform: translateY(18px); opacity: 0; } }
 .modal .close { animation: close-in .5s var(--wave) .3s both; }
 @keyframes close-in { from { scale: 0; rotate: -90deg; } }
-/* close: drops away and tips over, while the backdrop fades */
+/* close: shrinks away in place with a small tip, while the backdrop fades */
 .modal.out { animation: pop-out .34s cubic-bezier(.55, 0, .8, .35) both; pointer-events: none; }
 @keyframes pop-out {
   from { transform: translate(-50%, -50%) rotate(0) scale(1); opacity: 1; }
-  to { transform: translate(-50%, -42%) rotate(4deg) scale(.82); opacity: 0; }
+  to { transform: translate(-50%, -50%) rotate(3deg) scale(.85); opacity: 0; }
 }
 .scrim.out { animation: fade-out .34s ease-in both; pointer-events: none; }
 @keyframes fade-out { to { opacity: 0; } }
