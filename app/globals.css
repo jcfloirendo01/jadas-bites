@@ -87,7 +87,7 @@ body, .story, .cat, .how, .big, .foot, .hero .hill, .preloader {
 @keyframes swing { 0% { transform: rotate(0) } 15% { transform: rotate(14deg) } 35% { transform: rotate(-10deg) } 55% { transform: rotate(6deg) } 75% { transform: rotate(-3deg) } 100% { transform: rotate(0) } }
 
 .dock {
-  position: fixed; left: 50%; bottom: 18px; z-index: 70; transform: translateX(-50%);
+  position: fixed; left: 0; right: 0; bottom: 18px; z-index: 70; margin-inline: auto; width: fit-content; max-width: calc(100vw - 20px); /* centred by margins, not a transform: the intro animation rewrites transforms, and this holds on any screen size */
   display: flex; gap: 4px; padding: 6px; border-radius: 99px;
   background: var(--forest); box-shadow: 0 10px 30px #01390055;
 }
@@ -241,7 +241,7 @@ body, .story, .cat, .how, .big, .foot, .hero .hill, .preloader {
 
 
 /* ── Menu ──────────────────────────────────────────────────── */
-.menu-intro { padding: 26vh 5vw 8vh; text-align: center; position: relative; }
+.menu-intro { padding: 26vh 5vw calc(8vh + 160px); text-align: center; position: relative; } /* bottom clears the next section, which rises 120px over it */
 .menu-intro h2 { font-size: clamp(80px, 15vw, 260px); }
 .menu-intro p { max-width: 520px; margin: 18px auto 0; font-size: 18px; font-weight: 500; }
 .menu-intro .hand { position: absolute; font-size: 24px; transform: rotate(-8deg); white-space: nowrap; }
@@ -258,11 +258,12 @@ body, .story, .cat, .how, .big, .foot, .hero .hill, .preloader {
 .cat-head { display: grid; grid-template-columns: 1fr auto; align-items: end; gap: 20px; max-width: 1360px; margin: 0 auto 7vh; }
 .cat-head h3 { font-size: clamp(76px, 12vw, 200px); }
 .cat-head .tag { font-size: 19px; font-weight: 600; max-width: 380px; }
-.cat-head .hand { font-size: 25px; display: inline-block; transform: rotate(-4deg); margin-top: 10px; }
+.cat-head .hand { font-size: 24px; display: inline-block; transform: rotate(-4deg); margin-top: 10px; }
 .cat-num { font-family: var(--f-display); font-weight: 800; font-size: 20px; display: inline-flex; gap: 8px; align-items: center; margin-bottom: 8px; }
 .cat-num::before { content: ""; width: 34px; height: 3px; background: currentColor; }
 
 .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 46px 34px; max-width: 1360px; margin: 0 auto; }
+.rail-nav { display: none; } /* carousel arrows and dots: phones and tablets only */
 .card {
   position: relative; background: #fffdf6; color: var(--forest); padding: 22px 22px 20px; border-radius: 6px;
   box-shadow: 0 2px 0 #0000000d, 0 18px 34px -12px #01390055;
@@ -277,6 +278,12 @@ body, .story, .cat, .how, .big, .foot, .hero .hill, .preloader {
 /* stand-in dish photos (cut out of the printed menu): whole dish visible, sitting on the card with a soft shadow */
 .food-photo { display: block; width: 100%; height: 100%; object-fit: contain; filter: drop-shadow(0 12px 14px #01390040); pointer-events: none; user-select: none; }
 .modal .left .food-photo { max-height: 70vh; }
+/* coming-soon card: no price or add button, not clickable */
+.card.soon { cursor: default; }
+.card.soon .art { display: grid; place-items: center; }
+.card.soon .soon-stamp { font-size: 34px; line-height: .9; text-align: center; text-transform: uppercase; color: var(--forest);
+  border: 3px solid var(--forest); border-radius: 10px; padding: 10px 14px 8px; transform: rotate(-8deg); }
+.card.soon:hover .art { transform: none; }
 .card h4 { font-family: var(--f-display); font-weight: 900; text-transform: uppercase; font-size: 34px; line-height: .9; }
 .card .desc { font-size: 14px; line-height: 1.45; margin-top: 8px; opacity: .8; flex: 1; }
 .macros { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 14px; }
@@ -344,7 +351,7 @@ body, .story, .cat, .how, .big, .foot, .hero .hill, .preloader {
 .pill.dark { background: var(--forest); color: var(--lime); }
 
 /* ── Modal / drawer shared ─────────────────────────────────── */
-.scrim { position: fixed; inset: 0; z-index: 120; background: #01390088; backdrop-filter: blur(3px); animation: fade .3s; }
+.scrim { position: fixed; inset: 0; z-index: 120; background: #013900a6; animation: fade .3s; } /* no backdrop blur: blurring the whole page every frame made the pop-up lag on phones */
 @keyframes fade { from { opacity: 0 } }
 .modal {
   position: fixed; z-index: 121; left: 50%; top: 50%; width: min(860px, 94vw); max-height: 92vh; overflow: auto;
@@ -353,7 +360,7 @@ body, .story, .cat, .how, .big, .foot, .hero .hill, .preloader {
 }
 /* open: the card pops up like a sticker slapped on the table, then its contents follow */
 @keyframes pop-in {
-  0% { transform: translate(-50%, -38%) rotate(-5deg) scale(.72); opacity: 0; }
+  0% { transform: translate(-50%, calc(-50% + 24px)) rotate(-5deg) scale(.72); opacity: 0; } /* fixed 24px nudge: a % of a tall tablet pop-up started it far below the middle */
   35% { opacity: 1; }
   100% { transform: translate(-50%, -50%) rotate(0) scale(1); }
 }
@@ -379,7 +386,7 @@ body, .story, .cat, .how, .big, .foot, .hero .hill, .preloader {
 @keyframes fade-out { to { opacity: 0; } }
 .modal .left { padding: 30px; display: grid; place-items: center; border-radius: 10px 0 0 10px; }
 .modal .left .food-svg { width: 100%; overflow: visible; }
-.modal .left.spin .food-svg { animation: art-in .8s var(--wave) .12s both, slowspin 30s linear infinite; }
+.modal .left.spin .food-svg { will-change: transform; animation: art-in .8s var(--wave) .12s both, slowspin 30s linear infinite; }
 @keyframes slowspin { to { transform: rotate(360deg); } }
 .modal .right { padding: 34px 30px 26px; display: flex; flex-direction: column; }
 .modal h3 { font-size: 58px; }
@@ -457,7 +464,7 @@ body, .story, .cat, .how, .big, .foot, .hero .hill, .preloader {
 /* ── Cursor ────────────────────────────────────────────────── */
 /* kraft-paper arrow sticker; the arrow tip (6,5 in the svg) sits on the pointer */
 .cursor { position: fixed; top: 0; left: 0; z-index: 300; pointer-events: none; width: 0; height: 0; transition: opacity .2s; }
-.cursor .c-body { position: absolute; left: 0; top: 0; transform-origin: 0 0; } /* rotates around the pointer */
+.cursor .c-body { position: absolute; left: 0; top: 0; transform-origin: 0 0; scale: .65; } /* rotates around the pointer; all cursors (arrow, bag, fork) shrunk from the tip so they suit laptop screens */
 .cursor svg { position: absolute; overflow: visible; filter: drop-shadow(0 4px 4px #0005);
   transition: scale .35s var(--wave), rotate .35s var(--wave), translate .18s ease-out, opacity .15s; }
 .cursor .c-arrow { left: -6px; top: -5px; transform-origin: 6px 5px; }
@@ -484,18 +491,26 @@ body, .story, .cat, .how, .big, .foot, .hero .hill, .preloader {
 @media (max-width: 900px) {
   .story-grid, .foot-grid, .steps { grid-template-columns: 1fr; }
   .step:nth-child(n) { transform: none; }
-  .story .polaroid { left: auto !important; top: auto !important; right: 7vw; bottom: 5vh; width: 170px; padding: 9px 9px 34px; } /* pinned under the kraft card instead of hidden */
-  .story .polaroid .cap { font-size: 16px; bottom: 6px; }
-  .story .polaroid .tape { left: 24px; width: 70px; }
+  /* story: to-do note on the left, photo on the right, kraft card across the bottom */
+  .story { display: grid; grid-template-columns: 1fr 1fr; column-gap: 4vw; row-gap: 64px; align-items: center; min-height: 0; } /* no min height: it stretched the rows into empty space */
+  .story-grid { display: contents; }
+  .sticky-note { grid-column: 1; grid-row: 1; justify-self: end; width: 100%; max-width: 340px; }
+  .story .polaroid { grid-column: 2; grid-row: 1; justify-self: start; position: relative; left: auto !important; top: auto !important; width: min(100%, 290px); rotate: 3deg; }
+  .story .kraft { grid-column: 1 / -1; grid-row: 2; }
   .steps { max-width: 560px; }
   .modal { grid-template-columns: 1fr; }
-  .modal .left { padding: 20px 60px 0; }
+  .modal .left { padding: 20px 60px 22px; } /* room under the dish on the green panel */
   .modal h3 { font-size: 44px; }
   .cat-head { grid-template-columns: 1fr; }
+  /* note: same size as the menu-intro notes, wrapped to 2 lines and tucked in the top right beside the heading */
+  .cat-head > div { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; }
+  .cat-head .cat-num { grid-column: 1 / -1; }
+  .cat-head .hand { grid-column: 2; grid-row: 2; width: 150px; margin: 0; font-size: 19px; line-height: 1.15; text-align: center; transform: rotate(-6deg); } /* centred on the title, beside it */
+  #snack .cat-head .hand { width: 118px; } /* HEALTHY is a wider word: a narrower note still fits beside it */
+  #sandwich .cat-head .hand { position: absolute; top: -52px; right: 0; } /* SANDWICHES is one long line: its note sits above, level with the 01 / 05 counter */
   .top-note { display: none; }
-  .dock { width: calc(100vw - 20px); overflow-x: auto; justify-content: flex-start; }
-  .dock { width: auto; }
-  .dock { gap: 0; }
+  .dock { overflow-x: auto; scrollbar-width: none; gap: 0; } /* very narrow screens: swipe the nav instead of it hanging off the edges */
+  .dock::-webkit-scrollbar { display: none; }
   .dock a { padding: 9px 10px; font-size: 14px; white-space: nowrap; }
   .dock .order { display: none; }
   .ribbon text { font-size: 110px; }
@@ -508,8 +523,31 @@ body, .story, .cat, .how, .big, .foot, .hero .hill, .preloader {
   .floaty.photo.wide { width: 84px; }
   .floaty.photo { width: 64px; }
   .bag-tag { right: 12px; width: 84px; font-size: 14px; padding: 22px 0 16px; }
+  .menu-intro { padding-bottom: calc(8vh + 40px); }
   .cat { padding: 10vh 5vw 14vh; margin-top: -50px; border-radius: 50% 50% 0 0 / 50px 50px 0 0; }
   .grid { gap: 40px; }
+  /* menu cards: a compact swipe carousel - one card and a peek of the next on phones, two on tablets */
+  .grid { display: flex; gap: 18px; overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x mandatory; scrollbar-width: none;
+    margin: 0 -5vw; padding: 34px 27vw 30px; gap: 28px; } /* side padding lets the first and last card reach the middle; top/bottom room for tape, tilt, shadow */
+  .grid::-webkit-scrollbar { display: none; }
+  .grid > .card { flex: 0 0 46vw; scroll-snap-align: center; } /* the active card sits in the middle */
+  .rail-nav { display: flex; align-items: center; justify-content: center; gap: 18px; margin-top: 4px; }
+  /* arrows: cream paper stickers, slightly tilted, with a chunky chevron in the section's ink */
+  .rail-arrow { width: 50px; height: 50px; border-radius: 50%; background: #fffdf6; color: var(--ink);
+    display: grid; place-items: center; box-shadow: 0 3px 0 #00000030, 0 8px 14px -6px #00000055;
+    transform: rotate(-7deg); transition: transform .35s var(--wave), opacity .2s, box-shadow .2s; }
+  .rail-arrow + .rail-dots + .rail-arrow { transform: rotate(6deg); }
+  .rail-arrow svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 4; stroke-linecap: round; stroke-linejoin: round; }
+  .rail-arrow:active { transform: rotate(0) scale(.88); box-shadow: 0 1px 0 #00000030; } /* pressed flat, like a sticker pushed down */
+  .rail-arrow:disabled { opacity: .35; box-shadow: none; }
+  .rail-dots { display: flex; gap: 8px; }
+  .rail-dots button { width: 9px; height: 9px; border-radius: 99px; background: var(--ink); opacity: .3; transition: width .3s var(--wave), opacity .3s; }
+  .rail-dots button.on { width: 26px; opacity: 1; }
+  .card { padding: 18px 18px 16px; }
+  .card .art { aspect-ratio: 1; width: 190px; align-self: center; margin: 0 auto 10px; } /* compact dish photo, kept square so its background circle shows whole */
+  .card h4 { font-size: 28px; }
+  .card .row { margin-top: 14px; }
+  .price { font-size: 32px; }
   .big .huge { font-size: 29vw; } /* whole word fits with a margin, B and S no longer clipped */
 }
 
@@ -545,28 +583,44 @@ body, .story, .cat, .how, .big, .foot, .hero .hill, .preloader {
 /* Phones: placed last so these win over the base rules above */
 @media (max-width: 600px) {
   .cat { padding-left: 6vw; padding-right: 6vw; }
+  .grid { margin: 0 -6vw; padding-inline: 14vw; gap: 30px; }
+  .grid > .card { flex-basis: 72vw; }
+  .card .art { width: 170px; }
+  .card .desc { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; } /* full text is in the pop-up */
   .fave { top: -12px; right: 4px; width: 72px; height: 72px; } /* stays on screen next to a tilted full-width card */
   .bag-tag { width: 68px; font-size: 12px; padding: 16px 0 12px; right: 10px; } /* covers less of the content under it */
 
   /* hero: compact like the inspiration's phone layout - logo line, title and a smaller bowl stacked close together,
      the bowl still half-sunk into the dark curve as on desktop */
-  :root { --plate-w: 66vw; }
-  .hero { min-height: 74svh; padding-top: 9vh; }
-  /* ingredients re-placed for the shorter hero: clear of the title, around the bowl's rim */
-  .hero .floaty:has(img[src*="corn"]) { left: 3% !important; bottom: 26% !important; }
-  .hero .floaty:has(img[src*="mango"]) { right: 2% !important; bottom: 28% !important; }
-  .hero .floaty:has(img[src*="tomato"]) { left: 5% !important; bottom: 15% !important; }
-  .hero .floaty:has(img[src*="cucumber"]) { bottom: 14% !important; }
+  :root { --plate-w: 56vw; }
+  .hero { min-height: 72svh; padding-top: 6vh; }
+  /* big ingredients around a smaller bowl; the outer ones bleed off the screen edges on purpose */
+  .floaty.photo { width: 25vw; }
+  .floaty.photo.wide { width: 32vw; }
+  .hero .floaty:has(img[src*="corn"]) { left: -7% !important; bottom: 25% !important; }
+  .hero .floaty:has(img[src*="mango"]) { right: -9% !important; bottom: 23% !important; }
+  .hero .floaty:has(img[src*="tomato"]) { left: -6% !important; bottom: 4% !important; }
+  .hero .floaty:has(img[src*="cucumber"]) { right: -6% !important; bottom: 3% !important; }
+  .hero .floaty:has(img[src*="egg"]) { left: 21% !important; bottom: -6% !important; }
+  .hero .floaty:has(img[src*="chicken"]) { right: 15% !important; bottom: -8% !important; }
 
   /* story: note, kraft card and photo stacked with even gaps, nothing overlapping */
-  .story { display: flex; flex-direction: column; margin-top: -7vh; border-radius: 50% 50% 0 0 / 9vh 9vh 0 0; padding-top: calc(7vh + var(--plate-w) * .47 - 5vh); padding-bottom: 7vh; } /* curve meets the bowl's middle */
-  .story-grid { gap: 56px; }
-  .story .polaroid { position: relative; order: 2; align-self: center; right: auto; bottom: auto; margin-top: 130px; rotate: -4deg; } /* room for its scroll drift (it rises 160px as you scroll) */
+  .story { margin-top: -7vh; border-radius: 50% 50% 0 0 / 9vh 9vh 0 0; padding: calc(7vh + var(--plate-w) * .47 + 4vh) 7.5vw 20vh 4vw; grid-template-columns: 1.1fr .9fr; column-gap: 3vw; row-gap: 48px; } /* curve meets the bowl's middle */
+  /* note and photo share a row, so both shrink to half the screen */
+  .sticky-note { padding: 24px 12px 16px; }
+  .sticky-note h3 { font-size: 25px; margin-bottom: 6px; }
+  .sticky-note li { font-size: 14px; padding: 5px 0; gap: 6px; white-space: nowrap; } /* each to-do stays on one line */
+  .sticky-note li .box { width: 13px; height: 13px; }
+  .sticky-note .tick { width: 21px; height: 21px; top: -9px; }
+  .story .polaroid { padding: 7px 7px 28px; }
+  .story .polaroid .cap { font-size: 14px; bottom: 5px; }
+  .story .polaroid .tape { left: 18px; width: 56px; }
 
   /* menu intro: both notes sit between the ribbon and the heading */
-  .menu-intro { padding-top: 31vh; }
-  .menu-intro .n1 { top: 15vh; }
-  .menu-intro .n2 { top: 22vh; }
+  /* notes and heading follow the band's bottom edge (about 25vw under the section top, since the band scales with width) */
+  .menu-intro { padding-top: calc(25vw + 128px); }
+  .menu-intro .n1 { top: calc(25vw + 10px); }
+  .menu-intro .n2 { top: calc(25vw + 62px); }
 
   /* how it works: room between the cards for the tape, a slight hand-placed tilt, tighter type */
   .steps { gap: 54px; margin-top: 7vh; }
@@ -577,11 +631,33 @@ body, .story, .cat, .how, .big, .foot, .hero .hill, .preloader {
 
   /* big BOWLS: less empty space on top, the handwritten line under the button instead of under the footer */
   .big { padding: 16vh 0 calc(120px + 7vh); }
+  /* wave band like the inspiration's phone layout: drawn at twice the width and clipped at the screen edges,
+     so the band and its words come out about twice as big */
+  .ribbon { overflow-x: clip; margin-top: calc(-46.75vw * .5); }
+  .ribbon svg { width: calc(200% + 20vw); margin-left: -10vw; }
+  .ribbon text { font-size: 130px; }
+  #snack .cat-head .hand { width: 100px; font-size: 18px; } /* phones: room beside HEALTHY is tight */
   .big .scrawl { position: static; display: block; width: max-content; margin: 22px auto 0; transform: rotate(-4deg); font-size: 20px; text-align: center; }
 }
 
 /* Tablets: footer heading across the top, the two lists side by side */
 @media (min-width: 601px) and (max-width: 900px) {
+  /* hero: same compact stack as phones - logo line, title, then a smaller bowl half-sunk into the dark curve */
+  :root { --plate-w: 46vw; }
+  .hero { min-height: 82svh; padding-top: 6vh; }
+  .hero .lead { font-size: 30px; gap: 14px; }
+  .hero .lead img { width: 104px; }
+  .floaty.photo { width: 17vw; } /* big ingredients; the outer ones bleed off the screen edges on purpose */
+  .floaty.photo.wide { width: 22vw; }
+  .hero .floaty:has(img[src*="corn"]) { left: -4% !important; bottom: 26% !important; }
+  .hero .floaty:has(img[src*="mango"]) { right: -6% !important; bottom: 25% !important; }
+  .hero .floaty:has(img[src*="tomato"]) { left: -3% !important; bottom: 5% !important; }
+  .hero .floaty:has(img[src*="cucumber"]) { right: -3% !important; bottom: 4% !important; }
+  .hero .floaty:has(img[src*="egg"]) { left: 20% !important; bottom: -4% !important; }
+  .hero .floaty:has(img[src*="chicken"]) { right: 19% !important; bottom: -6% !important; }
+  .story { margin-top: -7vh; border-radius: 50% 50% 0 0 / 9vh 9vh 0 0; padding-top: calc(7vh + var(--plate-w) * .47); padding-bottom: 22vh; }
+  .ribbon { overflow-x: clip; margin-top: calc(-34vw * .5); } /* tablets: 1.6x, between the desktop and phone band */
+  .ribbon svg { width: 160%; margin-left: -30%; }
   .foot-grid { grid-template-columns: 1fr 1fr; }
   .foot-grid > :first-child { grid-column: 1 / -1; }
 }

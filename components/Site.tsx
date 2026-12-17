@@ -1,16 +1,21 @@
 "use client";
-import { useEffect, useRef, useState } from "react";
+import { memo, useEffect, useRef, useState } from "react";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import Lenis from "lenis";
 import { CATEGORIES, MENU, peso, type MenuItem } from "@/lib/menu";
 import FoodArt from "./FoodArt";
-import { CartProvider, useCart } from "./cart";
+import { CartProvider, useCart, usePick } from "./cart";
 import { CartDrawer, ItemModal } from "./Overlays";
 
 gsap.registerPlugin(ScrollTrigger);
 
 const HERO_ITEM = MENU.find((m) => m.id === "classic-chicken")!;
+// new dishes on the way: name only until the details (price, nutrition, ingredients) are set
+const COMING_SOON: { id: string; category: string; name: string }[] = [
+  { id: "porkatsu-bowl", category: "salad", name: "Porkatsu Bowl" },
+  { id: "porkatsu-pasta", category: "pasta", name: "Porkatsu Pasta Bowl" },
+];
 // the small line above "Leaf it to us" flips through these questions
 // click on a logo: restart its spin-and-squish (removing the class, forcing a reflow, adding it again)
 const bounceLogo = (e: React.MouseEvent<HTMLImageElement>) => {
@@ -86,7 +91,6 @@ export default function Site() {
 function Page() {
   const root = useRef<HTMLDivElement>(null);
   const [loaded, setLoaded] = useState(false);
-  const cart = useCart();
   const lenisRef = useRef<Lenis | null>(null);
 
   // smooth scroll + every scroll animation
@@ -114,14 +118,18 @@ function Page() {
         .from(".hero h1 .ch", { yPercent: 80, opacity: 0, rotate: () => gsap.utils.random(-12, 12), stagger: 0.035, duration: 0.9, ease: "back.out(1.6)", clearProps: "transform" }, "-=0.7")
         .from(".hero .plate", { y: 400, rotate: -120, duration: 1.4, ease: "expo.out" }, "-=1")
         .from(".floaty", { scale: 0, rotate: -90, stagger: 0.06, duration: 0.7, ease: "back.out(2.5)" }, "-=1")
-        .from(".hero .note, .dock, .bag-tag, .top-note", { opacity: 0, y: -20, stagger: 0.05, duration: 0.5 }, "-=0.6")
+        .from(".hero .note, .dock, .bag-tag", { opacity: 0, y: -20, stagger: 0.05, duration: 0.5 }, "-=0.6")
+        // the top note has a CSS fade (for hiding on scroll), so a plain .from could read a half-faded opacity as its end value
+        // and leave it invisible; give it explicit end values, then hand it back to the CSS
+        .fromTo(".top-note", { opacity: 0, y: -20 }, { opacity: 1, y: 0, duration: 0.5, clearProps: "opacity,transform" }, "<")
         .add(() => { lenis.start(); setLoaded(true); titleReady = true; });
 
       // hero scroll — the bowl fills in three beats: lettuce falls in → ingredients get tossed in → real salad fades in
       const plate = document.querySelector<HTMLElement>(".hero .plate")!;
-      const LAND = 0.55; // share of the hero scroll it takes to fill the bowl; the bowl has risen 180 * LAND px by then
+      const LAND = 0.55; // share of the hero scroll it takes to fill the bowl; the bowl has risen RISE * LAND px by then
+      const RISE = window.matchMedia("(max-width: 600px)").matches ? 70 : 180; // phones: a small lift, so no big gap opens under the bowl
       // fromTo + immediateRender:false: start from the resting spot, not from the intro's off-screen "from" values
-      gsap.fromTo(".hero .plate", { y: 0 }, { y: -180, ease: "none", immediateRender: false, scrollTrigger: { trigger: ".hero", start: "top top", end: "bottom top", scrub: true } });
+      gsap.fromTo(".hero .plate", { y: 0 }, { y: -RISE, ease: "none", immediateRender: false, scrollTrigger: { trigger: ".hero", start: "top top", end: "bottom top", scrub: true } });
       // the bowl only starts spinning once it's full, so everything falls into it in a straight line
       gsap.fromTo(".hero .plate", { rotate: 0 }, { rotate: 160 * (1 - LAND), ease: "none", immediateRender: false, scrollTrigger: { trigger: ".hero", start: `${LAND * 100}% top`, end: "bottom top", scrub: true } });
       // lettuce: hidden above the screen until you scroll, then drops into the empty bowl
@@ -133,7 +141,7 @@ function Page() {
         // each one lands on its own spot in a small ring inside the bowl
         const a = (i / all.length) * Math.PI * 2;
         const dx = () => plate.offsetLeft + Math.cos(a) * plate.offsetWidth * 0.18 - (el.offsetLeft + el.offsetWidth / 2);
-        const dy = () => plate.offsetTop + plate.offsetHeight / 2 - 180 * LAND + Math.sin(a) * plate.offsetWidth * 0.12 - (el.offsetTop + el.offsetHeight / 2);
+        const dy = () => plate.offsetTop + plate.offsetHeight / 2 - RISE * LAND + Math.sin(a) * plate.offsetWidth * 0.12 - (el.offsetTop + el.offsetHeight / 2);
         const st = { trigger: ".hero", start: `${LAND * 100 * 0.3}% top`, end: `${LAND * 100}% top`, scrub: 0.6, invalidateOnRefresh: true };
         gsap.timeline({ scrollTrigger: st })
           .fromTo(el, { x: 0 }, { x: dx, ease: "power1.out", duration: 1, immediateRender: false }, 0)
@@ -226,7 +234,7 @@ function Page() {
       mode(e.target as HTMLElement);
     };
     const mode = (t: HTMLElement | null) => {
-      if (!t) return;
+      if (!(t instanceof Element)) return;
       cur?.classList.toggle("text", !!t.closest("input, textarea, select, [contenteditable]"));
       const bag = !!t.closest(".bag-tag, .dock .order");
       const fork = !bag && !!t.closest(".card");
@@ -245,15 +253,16 @@ function Page() {
 
     // "magnetic bulge" on the big headings (hero title, Pick your greens, the category names, How it works,
     // BOWLS, Stay green): letters near the cursor lift, grow and tilt away from it, then spring back
-    const groups = gsap.utils.toArray<HTMLElement>(".bulge").map((el) => ({ el, hero: el.matches(".hero h1"), glyphs: gsap.utils.toArray<HTMLElement>(el.querySelectorAll(".g")) }));
+    const groups = gsap.utils.toArray<HTMLElement>(".bulge").map((el) => ({ el, em: 0, hero: el.matches(".hero h1"), glyphs: gsap.utils.toArray<HTMLElement>(el.querySelectorAll(".g")) }));
+    const sizeUp = () => groups.forEach((g) => { g.em = parseFloat(getComputedStyle(g.el).fontSize); });
+    sizeUp(); window.addEventListener("resize", sizeUp); document.fonts?.ready.then(sizeUp);
     const bent = new Set<HTMLElement>();
     const canHover = window.matchMedia("(hover: hover) and (pointer: fine)").matches;
     const release = (g: HTMLElement) => { bent.delete(g); gsap.to(g, { y: 0, scale: 1, rotate: 0, duration: 1.1, ease: "elastic.out(1, 0.45)", overwrite: "auto" }); };
     let mx = -1e4, my = -1e4;
     const bend = () => {
       if (!canHover) return;
-      groups.forEach(({ el, hero, glyphs }) => {
-        const em = parseFloat(getComputedStyle(el).fontSize);
+      groups.forEach(({ el, em, hero, glyphs }) => {
         const R = em * 1.1; // reach: the letter under the cursor + about one neighbour each side
         const box = el.getBoundingClientRect();
         const near = (!hero || titleReady) && mx > box.left - R && mx < box.right + R && my > box.top - R && my < box.bottom + R;
@@ -270,7 +279,8 @@ function Page() {
         });
       });
     };
-    const bulge = (e: MouseEvent) => { mx = e.clientX; my = e.clientY; bend(); };
+    let bendRaf = 0;
+    const bulge = (e: MouseEvent) => { mx = e.clientX; my = e.clientY; if (!bendRaf) bendRaf = requestAnimationFrame(() => { bendRaf = 0; bend(); }); };
     lenis.on("scroll", () => { if (bent.size) bend(); }); // the page can scroll letters out from under a still mouse
     const releaseAll = () => bent.forEach(release);
     window.addEventListener("mousemove", bulge);
@@ -281,8 +291,11 @@ function Page() {
     let repLen = 0, rOff = 0, rSpeed = 0;
     const measure = () => { repLen = rText?.getSubStringLength(0, RIBBON_WORDS.length) ?? 0; };
     measure(); document.fonts?.ready.then(measure);
+    let ribbonSeen = false; // off screen it doesn't need redrawing every frame
+    const ribbonIO = new IntersectionObserver(([e]) => { ribbonSeen = e.isIntersecting; });
+    const ribbonEl = document.querySelector(".ribbon"); if (ribbonEl) ribbonIO.observe(ribbonEl);
     const ribbonTick = (_t: number, dt: number) => {
-      if (!rPath || !repLen) return;
+      if (!rPath || !repLen || !ribbonSeen) return;
       const target = 80 + Math.min(Math.abs(lenis.velocity) * 30, 1400); // svg units per second
       rSpeed += (target - rSpeed) * 0.08;
       rOff -= (rSpeed * dt) / 1000;
@@ -293,19 +306,14 @@ function Page() {
     document.documentElement.addEventListener("mouseleave", releaseAll);
 
     return () => {
-      ctx.revert(); gsap.ticker.remove(tick); gsap.ticker.remove(ribbonTick); lenis.destroy();
-      window.removeEventListener("mousemove", move); window.removeEventListener("mousemove", bulge);
+      ctx.revert(); gsap.ticker.remove(tick); gsap.ticker.remove(ribbonTick); ribbonIO.disconnect(); lenis.destroy(); cancelAnimationFrame(bendRaf);
+      window.removeEventListener("mousemove", move); window.removeEventListener("mousemove", bulge); window.removeEventListener("resize", sizeUp);
       window.removeEventListener("mousedown", down); window.removeEventListener("mouseup", up);
       document.documentElement.removeEventListener("mouseleave", out);
       document.documentElement.removeEventListener("mouseleave", releaseAll);
     };
   }, []);
 
-  // pause page scroll while a modal/drawer is open
-  useEffect(() => {
-    if (!loaded) return;
-    if (cart.open || cart.picking) lenisRef.current?.stop(); else lenisRef.current?.start();
-  }, [cart.open, cart.picking, loaded]);
 
   const go = (id: string) => (e: React.MouseEvent) => { e.preventDefault(); lenisRef.current?.scrollTo(`#${id}`, { offset: -20, duration: 1.6 }); };
 
@@ -443,9 +451,12 @@ function Page() {
             </div>
             <p className="tag">{c.tagline}</p>
           </div>
-          <div className="grid">
-            {MENU.filter((m) => m.category === c.id).map((m, i) => <Card key={m.id} item={m} i={i} bg={c.bg} />)}
-          </div>
+          <CardRail ink={c.ink} bg={c.bg} label={c.name}>
+            {[
+              ...MENU.filter((m) => m.category === c.id).map((m, i) => <Card key={m.id} item={m} i={i} bg={c.bg} />),
+              ...COMING_SOON.filter((s) => s.category === c.id).map((s) => <SoonCard key={s.id} name={s.name} bg={c.bg} />),
+            ]}
+          </CardRail>
           <div className="addons-note">
             <b>Add-ons</b>
             {c.addOns.map((a) => <span key={a.id}>{a.name} · {peso(a.price)}</span>)}
@@ -486,13 +497,67 @@ function Page() {
       <Footer />
 
       <ItemModal />
+      <ScrollLock lenis={lenisRef} loaded={loaded} />
       <CartDrawer />
     </div>
   );
 }
 
-function Card({ item, i, bg }: { item: MenuItem; i: number; bg: string }) {
-  const { pick } = useCart();
+/* menu cards: a grid on desktop; on phones and tablets a swipe carousel with the active card in the middle,
+   arrows and dots (the nav is hidden on desktop by CSS) */
+// pause page scroll while a modal/drawer is open (its own component, so opening the pop-up doesn't re-render the whole page)
+function ScrollLock({ lenis, loaded }: { lenis: React.RefObject<Lenis | null>; loaded: boolean }) {
+  const { open, picking } = useCart();
+  useEffect(() => {
+    if (!loaded) return;
+    if (open || picking) lenis.current?.stop(); else lenis.current?.start();
+  }, [open, picking, loaded, lenis]);
+  return null;
+}
+
+function CardRail({ ink, bg, label, children }: { ink: string; bg: string; label: string; children: React.ReactNode[] }) {
+  const rail = useRef<HTMLDivElement>(null);
+  const [on, setOn] = useState(0);
+  const cards = () => Array.from(rail.current?.children ?? []) as HTMLElement[];
+  const go = (i: number) => {
+    const r = rail.current, el = cards()[Math.max(0, Math.min(i, children.length - 1))];
+    if (r && el) r.scrollTo({ left: el.offsetLeft + el.offsetWidth / 2 - r.clientWidth / 2, behavior: "smooth" });
+  };
+  const onScroll = () => {
+    const r = rail.current; if (!r) return;
+    const mid = r.scrollLeft + r.clientWidth / 2;
+    let best = 0, d = Infinity;
+    cards().forEach((el, i) => { const dd = Math.abs(el.offsetLeft + el.offsetWidth / 2 - mid); if (dd < d) { d = dd; best = i; } });
+    setOn(best);
+  };
+  return (
+    <>
+      <div className="grid" ref={rail} onScroll={onScroll}>{children}</div>
+      <div className="rail-nav" style={{ "--ink": ink, "--bg": bg } as React.CSSProperties}>
+        <button className="rail-arrow" aria-label={`Previous ${label}`} disabled={on === 0} onClick={() => go(on - 1)}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5 L8 12 L15 19" /></svg></button>
+        <div className="rail-dots">
+          {children.map((_, i) => <button key={i} className={i === on ? "on" : ""} aria-label={`Show item ${i + 1}`} onClick={() => go(i)} />)}
+        </div>
+        <button className="rail-arrow" aria-label={`Next ${label}`} disabled={on === children.length - 1} onClick={() => go(on + 1)}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5 L16 12 L9 19" /></svg></button>
+      </div>
+    </>
+  );
+}
+
+function SoonCard({ name, bg }: { name: string; bg: string }) {
+  return (
+    <article className="card soon" style={{ ["--tilt" as string]: "1.4deg", ["--tape-r" as string]: "-2deg" }}>
+      <Tape />
+      <div className="art" style={{ background: `radial-gradient(circle at 50% 55%, ${bg}55 0 60%, transparent 61%)` }}>
+        <span className="soon-stamp display">Coming<br />soon</span>
+      </div>
+      <h4>{name}</h4>
+    </article>
+  );
+}
+
+const Card = memo(function Card({ item, i, bg }: { item: MenuItem; i: number; bg: string }) {
+  const pick = usePick();
   const tilt = [-2.2, 1.6, -1, 2.4, -1.8, 1.2][i % 6];
   return (
     <article className="card" style={{ ["--tilt" as string]: `${tilt}deg`, ["--tape-r" as string]: `${-tilt * 1.5}deg` }} onClick={() => pick(item)}>
@@ -519,7 +584,7 @@ function Card({ item, i, bg }: { item: MenuItem; i: number; bg: string }) {
       </div>
     </article>
   );
-}
+});
 
 function BagTag() {
   const { count, open, setOpen } = useCart();
@@ -581,7 +646,7 @@ function Ribbon() {
         <path d={`${d} L2200 340 L-300 340 Z`} fill="url(#rib-down)" />
         <path d={d} stroke="#013900" strokeWidth="150" fill="none" />
         <path d={d} stroke="#b6fe00" strokeWidth="136" fill="none" />
-        <text dy="30"><textPath href="#wave" startOffset="0">{RIBBON_WORDS.repeat(5)}</textPath></text>
+        <text dy=".355em"><textPath href="#wave" startOffset="0">{RIBBON_WORDS.repeat(5)}</textPath></text>
       </svg>
     </div>
   );

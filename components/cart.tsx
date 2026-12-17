@@ -30,6 +30,8 @@ interface Ctx {
 }
 
 const CartCtx = createContext<Ctx | null>(null);
+// stable on its own: menu cards only need to open the pop-up, so they skip the re-render when it opens/closes
+const PickCtx = createContext<(m: MenuItem | null) => void>(() => {});
 const STORAGE = "jg-cart-v1";
 
 export function CartProvider({ children }: { children: ReactNode }) {
@@ -59,8 +61,10 @@ export function CartProvider({ children }: { children: ReactNode }) {
     clear() { setLines([]); },
   }), [lines, open, picking]);
 
-  return <CartCtx.Provider value={value}>{children}</CartCtx.Provider>;
+  return <PickCtx.Provider value={pick}><CartCtx.Provider value={value}>{children}</CartCtx.Provider></PickCtx.Provider>;
 }
+
+export const usePick = () => useContext(PickCtx);
 
 export function useCart() {
   const c = useContext(CartCtx);
