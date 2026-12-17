@@ -109,7 +109,7 @@ body, .story, .cat, .how, .big, .foot, .hero .hill {
 .dock .order { background: var(--yellow); color: var(--forest); }
 
 /* ── Hero ──────────────────────────────────────────────────── */
-.hero { position: relative; z-index: 3; min-height: 100svh; padding-top: 9vh; text-align: center; }
+.hero { position: relative; z-index: 3; min-height: 100svh; padding-top: 9vh; text-align: center; overflow-x: clip; } /* the floating ingredients bleed off the sides; clip them so phones can't drag the page sideways */
 .hero-clip { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
 .hero .lead {
   display: flex; align-items: center; justify-content: center; gap: 1.4vw;
@@ -323,7 +323,7 @@ body, .story, .cat, .how, .big, .foot, .hero .hill {
 .addons-note span { color: var(--forest); background: #fffdf6dd; padding: 6px 12px; border-radius: 99px; font-size: 14px; font-weight: 600; }
 
 /* ── How it works ──────────────────────────────────────────── */
-.how { background-color: var(--forest); color: var(--lime); padding: 22vh 5vw; border-radius: 60% 60% 0 0 / 120px 120px 0 0; margin-top: -120px; position: relative; }
+.how { background-color: var(--forest); color: var(--lime); padding: 22vh 5vw; border-radius: 60% 60% 0 0 / 120px 120px 0 0; margin-top: -120px; position: relative; overflow-x: clip; }
 .how h2 { font-size: clamp(70px, 11vw, 190px); text-align: center; }
 .steps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 3vw; max-width: 1300px; margin: 10vh auto 0; }
 .step { padding: 40px 32px 44px; }
@@ -604,15 +604,17 @@ body, .story, .cat, .how, .big, .foot, .hero .hill {
      the bowl still half-sunk into the dark curve as on desktop */
   :root { --plate-w: 56vw; }
   .hero { min-height: 72svh; padding-top: 6vh; }
-  /* big ingredients around a smaller bowl; the outer ones bleed off the screen edges on purpose */
-  .floaty.photo { width: 25vw; }
-  .floaty.photo.wide { width: 32vw; }
-  .hero .floaty:has(img[src*="corn"]) { left: -7% !important; bottom: 25% !important; }
-  .hero .floaty:has(img[src*="mango"]) { right: -9% !important; bottom: 23% !important; }
-  .hero .floaty:has(img[src*="tomato"]) { left: -6% !important; bottom: 4% !important; }
-  .hero .floaty:has(img[src*="cucumber"]) { right: -6% !important; bottom: 3% !important; }
-  .hero .floaty:has(img[src*="egg"]) { left: 21% !important; bottom: -6% !important; }
-  .hero .floaty:has(img[src*="chicken"]) { right: 15% !important; bottom: -8% !important; }
+  /* ingredients scattered along the screen edges, three a side, bleeding off the edge and clear of the text and bowl:
+     top corners, beside "TO US", beside the bowl. The title is sized in vw, so they are placed in vw too */
+  .floaty.photo { width: 22vw; }
+  .floaty.photo.wide { width: 28vw; }
+  .hero .floaty.photo { bottom: auto !important; }
+  .hero .floaty:has(img[src*="corn"]) { left: -9vw !important; top: 5vw !important; }
+  .hero .floaty:has(img[src*="cucumber"]) { right: -9vw !important; top: 18vw !important; }
+  .hero .floaty:has(img[src*="tomato"]) { left: -5vw !important; top: 71vw !important; }
+  .hero .floaty:has(img[src*="mango"]) { right: -12vw !important; top: 72vw !important; }
+  .hero .floaty:has(img[src*="egg"]) { left: -6vw !important; top: 103vw !important; }
+  .hero .floaty:has(img[src*="chicken"]) { right: -6vw !important; top: 101vw !important; }
 
   /* story: note, kraft card and photo stacked with even gaps, nothing overlapping */
   .story { margin-top: -7vh; border-radius: 50% 50% 0 0 / 9vh 9vh 0 0; padding: calc(7vh + var(--plate-w) * .47 + 4vh) 7.5vw 20vh 4vw; grid-template-columns: 1.1fr .9fr; column-gap: 3vw; row-gap: 48px; } /* curve meets the bowl's middle */
@@ -659,12 +661,14 @@ body, .story, .cat, .how, .big, .foot, .hero .hill {
   .hero .lead img { width: 104px; }
   .floaty.photo { width: 17vw; } /* big ingredients; the outer ones bleed off the screen edges on purpose */
   .floaty.photo.wide { width: 22vw; }
-  .hero .floaty:has(img[src*="corn"]) { left: -4% !important; bottom: 26% !important; }
-  .hero .floaty:has(img[src*="mango"]) { right: -6% !important; bottom: 25% !important; }
-  .hero .floaty:has(img[src*="tomato"]) { left: -3% !important; bottom: 5% !important; }
-  .hero .floaty:has(img[src*="cucumber"]) { right: -3% !important; bottom: 4% !important; }
-  .hero .floaty:has(img[src*="egg"]) { left: 20% !important; bottom: -4% !important; }
-  .hero .floaty:has(img[src*="chicken"]) { right: 19% !important; bottom: -6% !important; }
+  /* same as phone: scattered along the screen edges, clear of the text and bowl (top corners, beside "TO US", beside the bowl) */
+  .hero .floaty.photo { bottom: auto !important; }
+  .hero .floaty:has(img[src*="corn"]) { left: -4vw !important; top: 6vw !important; }
+  .hero .floaty:has(img[src*="cucumber"]) { right: -8vw !important; top: 11vw !important; }
+  .hero .floaty:has(img[src*="tomato"]) { left: -3vw !important; top: 56vw !important; }
+  .hero .floaty:has(img[src*="mango"]) { right: -6vw !important; top: 56vw !important; }
+  .hero .floaty:has(img[src*="egg"]) { left: -3vw !important; top: 84vw !important; }
+  .hero .floaty:has(img[src*="chicken"]) { right: -3vw !important; top: 84vw !important; }
   .story { margin-top: -7vh; border-radius: 50% 50% 0 0 / 9vh 9vh 0 0; padding-top: calc(7vh + var(--plate-w) * .47); padding-bottom: 22vh; }
   .ribbon { overflow-x: clip; margin-top: calc(-34vw * .5); } /* tablets: 1.6x, between the desktop and phone band */
   .ribbon svg { width: 160%; margin-left: -30%; }

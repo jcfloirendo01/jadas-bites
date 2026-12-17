@@ -108,6 +108,9 @@ function Page() {
 
   // smooth scroll + every scroll animation
   useEffect(() => {
+    // a refresh always starts at the top, so the loading screen can shrink into the hero logo where you can see it
+    history.scrollRestoration = "manual";
+    window.scrollTo(0, 0);
     const lenis = new Lenis({ lerp: 0.16, wheelMultiplier: 1.1 });
     lenisRef.current = lenis;
     lenis.on("scroll", ScrollTrigger.update);

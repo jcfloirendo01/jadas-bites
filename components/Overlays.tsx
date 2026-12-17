@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { CATEGORIES, MENU, peso, type AddOn } from "@/lib/menu";
 import FoodArt from "./FoodArt";
 import { lineLabel, lineUnit, useCart } from "./cart";
@@ -34,6 +34,22 @@ export function ItemModal() {
     setAddOns([]); setQty(1); setOption(CATEGORIES.find((c) => c.id === picking.category)?.options?.choices[0]);
   }, [picking]);
   useEsc(() => pick(null), !!picking);
+  // centre the pop-up in the part of the screen you can actually see, measured in pixels before the first frame.
+  // iPhone Chrome can work out "50% of the screen" as if its toolbars were hidden and correct it a moment later,
+  // which made the pop-up open low and then jump up; a pixel position measured from the visible area can't jump
+  const box = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const el = box.current, vv = window.visualViewport;
+    if (!el) return;
+    const fit = () => {
+      const h = vv?.height ?? window.innerHeight;
+      el.style.top = `${(vv?.offsetTop ?? 0) + h / 2}px`;
+      el.style.maxHeight = `${h * 0.92}px`;
+    };
+    fit();
+    vv?.addEventListener("resize", fit);
+    return () => vv?.removeEventListener("resize", fit);
+  }, [item]);
   if (!item || !cat) return null;
 
   const unit = item.price + (option?.price ?? 0) + addOns.reduce((s, a) => s + a.price, 0);
@@ -42,7 +58,7 @@ export function ItemModal() {
   return (
     <>
       <div className={`scrim${closing ? " out" : ""}`} onClick={() => pick(null)} />
-      <div className={`modal${closing ? " out" : ""}`} role="dialog" aria-modal="true" aria-label={item.name} data-lenis-prevent>
+      <div ref={box} className={`modal${closing ? " out" : ""}`} role="dialog" aria-modal="true" aria-label={item.name} data-lenis-prevent>
         <button className="close" onClick={() => pick(null)} aria-label="Close">✕</button>
         <div className={`left ${item.category === "salad" || item.category === "pasta" || item.art.includes("rice") ? "spin" : ""}`} style={{ background: cat.bg }}><FoodArt item={item} /></div>
         <div className="right">
