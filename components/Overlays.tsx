@@ -116,26 +116,13 @@ export function CartDrawer() {
   const { open, setOpen, lines, setQty, total, clear } = useCart();
   const [f, setF] = useState({ name: "", phone: "", address: "", notes: "" });
   const [zone, setZone] = useState<"gran_seville" | "banlic" | "other">("gran_seville");
-  const [pay, setPay] = useState<"cash" | "gcash" | "online">("cash");
-  const [paidOnline, setPaidOnline] = useState(false);
+  const [pay, setPay] = useState<"cash" | "gcash" | "gcash_qr">("cash");
+  const [ref, setRef] = useState("");
+  const [paidQr, setPaidQr] = useState(false);
   const [status, setStatus] = useState<Status>("idle");
   const [err, setErr] = useState("");
   useEsc(() => setOpen(false), open);
   useEffect(() => { if (open && status === "done") setStatus("idle"); }, [open]); // eslint-disable-line react-hooks/exhaustive-deps
-  // back from the PayMongo page: paid -> empty the bag and say thanks; cancelled -> reopen the bag as it was
-  useEffect(() => {
-    const q = new URLSearchParams(window.location.search);
-    const paid = q.get("paid") === "1", cancelled = q.get("pay") === "cancelled";
-    if (!paid && !cancelled) return;
-    window.history.replaceState(null, "", window.location.pathname);
-    let t2: ReturnType<typeof setTimeout> | undefined;
-    const t = setTimeout(() => { // after the saved bag has loaded
-      setOpen(true);
-      // a tick later, so opening the bag doesn't reset the thank-you back to the form
-      t2 = setTimeout(() => { if (paid) { clear(); setPaidOnline(true); setStatus("done"); } else setErr("Payment cancelled. Your bag is still here."); }, 0);
-    }, 0);
-    return () => { clearTimeout(t); clearTimeout(t2); };
-  }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   // keep the sheet mounted while it pulls back up, then unmount
   const [shown, setShown] = useState(open);
@@ -148,18 +135,19 @@ export function CartDrawer() {
   }, [open]);
   if (!shown) return null;
 
-  const valid = lines.length > 0 && f.name.trim() && f.phone.trim().length >= 7 && f.address.trim();
+  const refOk = pay !== "gcash_qr" || /^[A-Za-z0-9]{6,20}$/.test(ref.replace(/\s+/g, ""));
+  const valid = lines.length > 0 && f.name.trim() && f.phone.trim().length >= 7 && f.address.trim() && refOk;
 
   async function submit() {
-    if (!valid) { setErr("Please fill in your name, phone and address."); return; }
+    if (!valid) { setErr(refOk ? "Please fill in your name, phone and address." : "Please type the GCash reference number from your receipt."); return; }
     setStatus("loading"); setErr("");
     try {
-      const res = await fetch(pay === "online" ? "/api/checkout" : "/api/orders", {
+      const res = await fetch("/api/orders", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           customer_name: f.name.trim(), customer_phone: f.phone.trim(), customer_address: f.address.trim(),
-          notes: f.notes.trim() || null, delivery_zone: zone, payment_method: pay, total,
+          notes: f.notes.trim() || null, delivery_zone: zone, payment_method: pay, payment_ref: pay === "gcash_qr" ? ref : null, total,
           items: lines.map((l) => ({
             product_id: l.itemId, product_name: lineLabel(l), quantity: l.qty,
             unit_price: lineUnit(l), subtotal: lineUnit(l) * l.qty,
@@ -169,8 +157,7 @@ export function CartDrawer() {
       });
       const json = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(json.error || "Something went wrong");
-      if (pay === "online") { window.location.href = json.checkout_url; return; } // to PayMongo; the order is saved once they confirm the payment
-      setStatus("done"); clear();
+      setPaidQr(pay === "gcash_qr"); setStatus("done"); clear(); setRef("");
     } catch (e) {
       setStatus("error"); setErr(e instanceof Error ? e.message : "Something went wrong");
     }
@@ -187,9 +174,9 @@ export function CartDrawer() {
         <div className="body" data-lenis-prevent>
           {status === "done" ? (
             <div className="success">
-              <div className="display">{paidOnline ? "Paid & in!" : "Order in!"}</div>
-              {paidOnline
-                ? <p>Thanks for paying online! We&apos;re tossing it fresh and will text you shortly to confirm delivery.</p>
+              <div className="display">{paidQr ? "Payment sent!" : "Order in!"}</div>
+              {paidQr
+                ? <p>Thanks, {f.name.split(" ")[0]}! We got your GCash payment details. We&apos;ll check it, toss your order fresh and confirm with you at {f.phone} shortly.</p>
                 : <p>Thanks, {f.name.split(" ")[0]}! We&apos;re tossing it fresh. We&apos;ll confirm with you at {f.phone} shortly.</p>}
               <button className="pill dark" onClick={() => setOpen(false)}>Back to the menu</button>
             </div>
@@ -238,10 +225,17 @@ export function CartDrawer() {
                 </div>
                 <label>Payment</label>
                 <div className="chips">
-                  {([["cash", "Cash on delivery"], ["gcash", "GCash"], ["online", "Pay now: GCash, Maya or card"]] as const).map(([v, t]) => (
+                  {([["cash", "Cash on delivery"], ["gcash", "GCash"], ["gcash_qr", "Pay now with GCash QR"]] as const).map(([v, t]) => (
                     <button key={v} className={`chip ${pay === v ? "on" : ""}`} onClick={() => setPay(v)}>{t}</button>
                   ))}
                 </div>
+                {pay === "gcash_qr" && (
+                  <div className="qr-pay">
+                    <img src="/assets/gcash-qr.webp" alt="Jada's Bites GCash QR code" width={780} height={1000} />
+                    <p>Scan with GCash and pay <b>{peso(total)}</b>, then type the reference number from your GCash receipt.</p>
+                    <label>GCash reference number<input value={ref} onChange={(e) => setRef(e.target.value)} inputMode="numeric" autoComplete="off" placeholder="13-digit Ref No." /></label>
+                  </div>
+                )}
                 <label>Notes (optional)<textarea rows={2} value={f.notes} onChange={set("notes")} placeholder="No tomatoes, dressing on the side, delivery time…" /></label>
               </div>
             </>
@@ -252,7 +246,7 @@ export function CartDrawer() {
             {err && <div className="err">{err}</div>}
             <div className="tot"><span style={{ fontWeight: 700 }}>Total</span><span className="display">{peso(total)}</span></div>
             <button className="pill dark" disabled={status === "loading"} onClick={submit}>
-              {status === "loading" ? (pay === "online" ? "Opening payment…" : "Sending…") : pay === "online" ? "Pay now" : "Place order"}
+              {status === "loading" ? "Sending…" : pay === "gcash_qr" ? "I've paid" : "Place order"}
             </button>
           </footer>
         )}

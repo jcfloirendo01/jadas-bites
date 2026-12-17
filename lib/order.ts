@@ -1,4 +1,4 @@
-// Order pricing, shared by cash orders and online (PayMongo) payments.
+// Order pricing.
 // Never trust prices from the browser: every line is rebuilt from the menu here.
 import { CATEGORIES, MENU } from "./menu.ts";
 
@@ -23,6 +23,3 @@ export function buildOrderItems(raw: unknown): { items: OrderItem[]; total: numb
   }
   return { items, total: items.reduce((s, i) => s + i.subtotal, 0) };
 }
-
-// PayMongo takes amounts in centavos (whole numbers): ₱185 is 18500
-export const toCentavos = (pesos: number) => Math.round(pesos * 100);

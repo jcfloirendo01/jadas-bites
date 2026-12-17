@@ -1,4 +1,4 @@
-// Saving an order and emailing the owner, shared by cash orders (/api/orders) and paid online orders (PayMongo webhook).
+// Saving an order and emailing the owner.
 import nodemailer from "nodemailer";
 import { createClient } from "@/lib/supabase-server";
 import type { OrderItem } from "./order.ts";
@@ -43,6 +43,7 @@ export async function sendEmailAlert(order: {
   total: number;
   delivery_zone: string;
   payment_method: string;
+  payment_ref?: string;
 }) {
   const recipients = getOrderEmailRecipients();
 
@@ -71,7 +72,7 @@ export async function sendEmailAlert(order: {
 
   const itemText = order.items.map((item) => `- ${item.quantity}x ${item.product_name}`).join("\n");
   const zone = order.delivery_zone === "gran_seville" ? "Gran Seville" : order.delivery_zone;
-  const pay = order.payment_method === "online" ? "Paid online (PayMongo)" : order.payment_method === "gcash" ? "GCash" : "Cash";
+  const pay = order.payment_ref ? `GCash QR, paid (ref ${order.payment_ref}): check it in GCash` : order.payment_method === "gcash" ? "GCash" : "Cash";
   const subject = `New Order - ${order.customer_name}`;
   const notes = order.notes?.trim();
   const text = [
@@ -235,12 +236,12 @@ export type NewOrder = {
   delivery_zone: string;
   payment_method: string;
   notes: string | null;
-  items: OrderItem[] | { product_name: string; quantity: number; unit_price: number; subtotal: number }[];
+  items: OrderItem[];
   total: number;
 };
 
 // saves the customer (by phone) and the order, then emails the owner; an email failure doesn't fail the order
-export async function saveOrder(order: NewOrder): Promise<{ ok: true } | { ok: false; error: string }> {
+export async function saveOrder(order: NewOrder, payment_ref?: string): Promise<{ ok: true } | { ok: false; error: string }> {
   const supabase = await createClient();
 
   const { data: existing } = await supabase.from("customers").select("id").eq("phone", order.customer_phone).maybeSingle();
@@ -261,7 +262,7 @@ export async function saveOrder(order: NewOrder): Promise<{ ok: true } | { ok: f
   }
 
   try {
-    await sendEmailAlert(order);
+    await sendEmailAlert({ ...order, payment_ref });
   } catch (e) {
     console.error("Email send error:", e);
   }

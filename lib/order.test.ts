@@ -1,7 +1,7 @@
 // Money logic tests. Run with: node --test lib/order.test.ts
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { buildOrderItems, toCentavos } from "./order.ts";
+import { buildOrderItems } from "./order.ts";
 import { CATEGORIES, MENU } from "./menu.ts";
 
 const first = MENU.find((m) => !CATEGORIES.find((c) => c.id === m.category)?.options)!;
@@ -34,9 +34,4 @@ test("fractional quantities round down", () => {
   const r = buildOrderItems([{ product_id: first.id, quantity: 2.9 }]);
   assert.ok("items" in r);
   assert.equal(r.items[0].quantity, 2);
-});
-
-test("centavos are whole numbers", () => {
-  assert.equal(toCentavos(185), 18500);
-  assert.equal(toCentavos(0.1 + 0.2), 30);
 });
