@@ -217,7 +217,7 @@ export function CartDrawer() {
             {err && <div className="err">{err}</div>}
             <div className="tot"><span style={{ fontWeight: 700 }}>Total</span><span className="display">{peso(total)}</span></div>
             <button className="pill dark" disabled={status === "loading"} onClick={submit}>
-              {status === "loading" ? "Sending…" : "Place order →"}
+              {status === "loading" ? "Sending…" : "Place order"}
             </button>
           </footer>
         )}

@@ -525,6 +525,7 @@ body, .story, .cat, .how, .big, .foot, .hero .hill, .preloader {
   .bag-tag { right: 12px; width: 84px; font-size: 14px; padding: 22px 0 16px; }
   .menu-intro { padding-bottom: calc(8vh + 40px); }
   .cat { padding: 10vh 5vw 14vh; margin-top: -50px; border-radius: 50% 50% 0 0 / 50px 50px 0 0; }
+  .how { margin-top: -50px; border-radius: 50% 50% 0 0 / 50px 50px 0 0; } /* same tuck as the menu sections: -120px covered the snacks add-ons on short phones like the iPhone SE */
   .grid { gap: 40px; }
   /* menu cards: a compact swipe carousel - one card and a peek of the next on phones, two on tablets */
   .grid { display: flex; gap: 18px; overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x mandatory; scrollbar-width: none;
