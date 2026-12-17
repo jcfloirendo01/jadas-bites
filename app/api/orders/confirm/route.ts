@@ -17,5 +17,13 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: "Couldn't confirm. Please try again." }, { status: 500 });
   }
   if (!data) return NextResponse.json({ error: "This confirm link isn't valid." }, { status: 404 });
-  return NextResponse.json({ ok: true });
+
+  // for the owner's "Text the customer" button; without it (03-text-customer.sql not run yet) the confirm still works
+  const { data: c, error: cErr } = await supabase.rpc("order_contact", { p_id: id, p_token: k });
+  if (cErr) console.error("Order contact error:", cErr);
+  const row = Array.isArray(c) ? c[0] : null;
+  return NextResponse.json({
+    ok: true,
+    contact: row ? { name: String(row.customer_name).trim().split(/\s+/)[0], phone: String(row.customer_phone), total: Number(row.total) } : null,
+  });
 }
