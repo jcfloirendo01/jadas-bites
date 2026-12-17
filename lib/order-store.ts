@@ -3,7 +3,7 @@ import nodemailer from "nodemailer";
 import { createClient } from "@/lib/supabase-server";
 import type { OrderItem } from "./order.ts";
 
-const DEFAULT_ORDER_EMAILS = "jc.floirendo01@gmail.com,margaritabinasreyes@gmail.com";
+const DEFAULT_ORDER_EMAILS = "jadasbites.support@gmail.com";
 const DEFAULT_FROM_EMAIL = "Jada's Bites <onboarding@resend.dev>";
 
 function getOrderEmailRecipients() {
