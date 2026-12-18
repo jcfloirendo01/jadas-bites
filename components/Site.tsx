@@ -740,6 +740,7 @@ function Footer() {
       </div>
       <div className="fine">
         <span>© {new Date().getFullYear()} Jada&apos;s Bites. Est. 2024.</span>
+        <nav className="fine-links" aria-label="About us"><a href="/about">About</a><a href="/contact">Contact</a><a href="/privacy">Privacy</a></nav>
         <span>Prices are subject to change without prior notice due to ingredient costs. Nutrition values are estimates. ♡</span>
       </div>
     </footer>
