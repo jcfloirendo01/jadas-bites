@@ -156,7 +156,10 @@ export function CartDrawer() {
     let stop = false;
     const check = async () => {
       const r = await fetch(`/api/orders/status?id=${wait.id}`, { cache: "no-store" }).then((x) => x.json()).catch(() => null);
-      if (!stop && r?.status === "paid") { setConfirmed(true); localStorage.removeItem(WAIT_KEY); }
+      if (stop) return;
+      if (r?.status === "paid") { setConfirmed(true); localStorage.removeItem(WAIT_KEY); }
+      // the order no longer exists (e.g. deleted by the owner): stop waiting and give the customer the normal bag back
+      else if (r && "status" in r && r.status === null) { setWait(null); setOpen(false); localStorage.removeItem(WAIT_KEY); }
     };
     check();
     const t = setInterval(check, 5000);
