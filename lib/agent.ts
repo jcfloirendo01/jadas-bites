@@ -2,7 +2,7 @@
 // Everything here comes from the real menu and the details already shown on the site.
 import { CATEGORIES, MENU, peso } from "./menu.ts";
 
-export const SITE_URL = "https://jadas-bites.vercel.app";
+export const SITE_URL = "https://www.jadasbites.com";
 export const BUSINESS = {
   name: "Jada's Bites",
   description: "Fresh salad bowls, pasta bowls, salad wraps, sandwiches and healthy snacks, made to order in Cabuyao, Laguna and delivered across Luzon.",
