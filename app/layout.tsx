@@ -12,6 +12,9 @@ export const metadata: Metadata = {
   description: "Fresh salad bowls, pasta bowls, salad wraps, sandwiches and overnight oats. Order online and pay by GCash. Free delivery in Cabuyao, Laguna on orders of 500 php or more.",
   icons: { icon: "/assets/logo-icon.png", apple: "/assets/logo-icon.png" },
   metadataBase: new URL(SITE_URL),
+  // iPhones otherwise wrap phone numbers and addresses in links themselves, which changes the page behind React
+  // and crashes the app when that text is swapped out (e.g. "Back to the menu" after a confirmed payment)
+  formatDetection: { telephone: false, address: false, email: false },
   keywords: ["salad bowls", "pasta bowls", "salad wraps", "sandwiches", "overnight oats", "healthy food delivery", "Cabuyao", "Laguna"],
   openGraph: {
     type: "website",

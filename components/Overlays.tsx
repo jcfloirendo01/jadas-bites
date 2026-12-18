@@ -165,7 +165,8 @@ export function CartDrawer() {
     const t = setInterval(check, 5000);
     return () => { stop = true; clearInterval(t); };
   }, [wait, confirmed]);
-  const doneWaiting = () => { setWait(null); setConfirmed(false); localStorage.removeItem(WAIT_KEY); setOpen(false); };
+  // close first; swap the content only once the bag is out of sight (it takes 560ms to slide away)
+  const doneWaiting = () => { localStorage.removeItem(WAIT_KEY); setOpen(false); setTimeout(() => { setWait(null); setConfirmed(false); }, 600); };
   useEffect(() => { if (open && status === "done") setStatus("idle"); }, [open]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // keep the sheet mounted while it pulls back up, then unmount

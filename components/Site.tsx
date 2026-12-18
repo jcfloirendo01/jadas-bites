@@ -168,7 +168,10 @@ function Page() {
         .from(".hero h1 .ch", { yPercent: 80, opacity: 0, rotate: () => gsap.utils.random(-12, 12), stagger: 0.035, duration: 0.9, ease: "back.out(1.6)", clearProps: "transform" }, "-=0.7")
         .from(".hero .plate", { y: 400, rotate: -120, duration: 1.4, ease: "expo.out" }, "-=1")
         .from(".floaty", { scale: 0, rotate: -90, stagger: 0.06, duration: 0.7, ease: "back.out(2.5)" }, "-=1")
-        .from(".hero .note, .dock, .bag-tag", { opacity: 0, y: -20, stagger: 0.05, duration: 0.5 }, "-=0.6")
+        .from(".hero .note, .dock", { opacity: 0, y: -20, stagger: 0.05, duration: 0.5 }, "-=0.6")
+        // the bag tag sits pulled down while the bag is open (e.g. on the waiting screen), so a plain .from would keep
+        // that as its end value: give it explicit end values, then hand it back to the CSS
+        .fromTo(".bag-tag", { opacity: 0, y: -20 }, { opacity: 1, y: 0, duration: 0.5, clearProps: "opacity,transform" }, "<0.1")
         // the top note has a CSS fade (for hiding on scroll), so a plain .from could read a half-faded opacity as its end value
         // and leave it invisible; give it explicit end values, then hand it back to the CSS
         .fromTo(".top-note", { opacity: 0, y: -20 }, { opacity: 1, y: 0, duration: 0.5, clearProps: "opacity,transform" }, "<")
