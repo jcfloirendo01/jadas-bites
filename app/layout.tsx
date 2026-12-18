@@ -20,8 +20,9 @@ export const metadata: Metadata = {
     type: "website",
     siteName: "Jada's Bites",
     locale: "en_PH",
-    images: [{ url: "/assets/logo-badge.png", width: 606, height: 868, alt: "Jada's Bites" }],
+    // the picture itself is app/opengraph-image.tsx (1200x630)
   },
+  twitter: { card: "summary_large_image" },
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
