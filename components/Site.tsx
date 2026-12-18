@@ -624,7 +624,7 @@ const Card = memo(function Card({ item, i, bg }: { item: MenuItem; i: number; bg
     <article className="card" style={{ ["--tilt" as string]: `${tilt}deg`, ["--tape-r" as string]: `${-tilt * 1.5}deg` }} onClick={() => pick(item)}>
       <Tape />
       {item.bestseller && (
-        <div className="fave" aria-label="Fan fave">
+        <div className="fave" role="img" aria-label="Fan fave">
           <svg viewBox="0 0 100 100" aria-hidden="true">
             <defs><path id="fave-ring" d="M50 50m-36 0a36 36 0 1 1 72 0a36 36 0 1 1-72 0" /></defs>
             {/* textLength = the ring's circumference, so the repeats meet seamlessly all the way round */}
