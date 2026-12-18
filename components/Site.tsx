@@ -470,7 +470,7 @@ function Page() {
         <div className="story-grid">
           <div className="sticky-note">
             <Tape />
-            <h3>To-do today</h3>
+            <h2>To-do today</h2>
             <ul>
               <li className="done"><i className="box"><Tick /></i><span>skip the drive-thru<Strike /></span></li>
               <li className="done"><i className="box"><Tick /></i><span>drink 2L of water<Strike /></span></li>
@@ -720,7 +720,7 @@ function Footer() {
           <img className="badge logo" src="/assets/logo.webp" alt="Jada's Bites" onClick={bounceLogo} onAnimationEnd={(e) => e.currentTarget.classList.remove("boing")} />
         </div>
         <div>
-          <h5>Order</h5>
+          <h3>Order</h3>
           <ul>
             <li>Salad Bowls · Pasta Bowls</li>
             <li>Salad Wraps · Sandwiches</li>
@@ -729,7 +729,7 @@ function Footer() {
           </ul>
         </div>
         <div>
-          <h5>Say hi</h5>
+          <h3>Say hi</h3>
           <p>Questions or inquiries? Reach us at:</p>
           <p className="contact"><a href="tel:+639760920033">0976 092 0033</a></p>
           <p className="contact"><a href="mailto:jadasbites.support@gmail.com">jadasbites.support@gmail.com</a></p>

@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Barlow_Condensed, Inter_Tight, Nothing_You_Could_Do } from "next/font/google";
 import "./globals.css";
+import { SITE_URL } from "@/lib/agent.ts";
 
 const display = Barlow_Condensed({ subsets: ["latin"], weight: ["700", "800", "900"], variable: "--f-display" });
 const body = Inter_Tight({ subsets: ["latin"], weight: ["400", "500", "600", "700"], variable: "--f-body" });
@@ -10,6 +11,14 @@ export const metadata: Metadata = {
   title: "Jada's Bites — Salad Bowls, Wraps, Sandos & Healthy Snacks",
   description: "Fresh salad bowls, pasta bowls, salad wraps, sandwiches and overnight oats. Order online and pay by GCash. Free delivery in Cabuyao, Laguna on orders of 500 php or more.",
   icons: { icon: "/assets/logo-icon.png", apple: "/assets/logo-icon.png" },
+  metadataBase: new URL(SITE_URL),
+  keywords: ["salad bowls", "pasta bowls", "salad wraps", "sandwiches", "overnight oats", "healthy food delivery", "Cabuyao", "Laguna"],
+  openGraph: {
+    type: "website",
+    siteName: "Jada's Bites",
+    locale: "en_PH",
+    images: [{ url: "/assets/logo-badge.png", width: 606, height: 868, alt: "Jada's Bites" }],
+  },
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
