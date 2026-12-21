@@ -15,7 +15,7 @@ export type OrderEmail = {
   confirm_url?: string;
 };
 
-const SITE = "https://www.jadasbites.com";
+export const SITE = "https://www.jadasbites.com";
 const C = { lime: "#b6fe00", forest: "#013900", cream: "#fbf6e8", yellow: "#ffdc13", kraft: "#c4955a", kraftInk: "#6b3d05", line: "#cfd8c4" };
 const DISPLAY = "'Barlow Condensed','Arial Narrow',Arial,sans-serif";
 const BODY = "'Inter Tight',Arial,Helvetica,sans-serif";
